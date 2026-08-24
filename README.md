@@ -123,9 +123,9 @@ random port, including auth enforcement and error handling).
 | POST   | `/api/branches`                    | Add a branch `{ name, address }`         |
 | DELETE | `/api/branches/:id`                | Remove a branch (blocked while it holds copies) |
 | GET    | `/api/transactions`                | List all transactions (newest first)     |
-| POST   | `/api/transactions/issue`          | Issue `{ bookId, customerId, branchId }` |
-| POST   | `/api/transactions/return`         | Return `{ bookId, customerId }`          |
-| POST   | `/api/transactions/renew`          | Renew `{ bookId, customerId }`           |
+| POST   | `/api/transactions/issue`          | Issue `{ bookId, customerId, branchId }` — records which signed-in staff member processed it |
+| POST   | `/api/transactions/return`         | Return `{ bookId, customerId }` — same   |
+| POST   | `/api/transactions/renew`          | Renew `{ bookId, customerId }` — same    |
 | GET    | `/api/transactions/fines`          | Total outstanding fines                  |
 | GET    | `/api/transactions/leaderboard`    | Top borrowed books / most active members |
 | GET    | `/api/reminders/due`               | Preview what's due soon or overdue       |

@@ -26,6 +26,27 @@ test('issue() sets a 14-day due date and records the transaction', () => {
   assert.ok(daysOut > 13.9 && daysOut < 14.1, `expected ~14 days, got ${daysOut}`);
 });
 
+test('issue/return/renew record which staff member processed them, when given one', () => {
+  const book = Book.create({ title: 'Dune' });
+  const customer = Customer.create({ name: 'Ada' });
+
+  const issueTx = Transaction.issue(book.id, customer.id, undefined, 42);
+  assert.equal(issueTx.staffId, 42);
+
+  const renewTx = Transaction.renew(book.id, customer.id, 7);
+  assert.equal(renewTx.staffId, 7);
+
+  const returnTx = Transaction.return_(book.id, customer.id, 99);
+  assert.equal(returnTx.staffId, 99);
+});
+
+test('staffId is omitted (not just null) when none was given', () => {
+  const book = Book.create({ title: 'Dune' });
+  const customer = Customer.create({ name: 'Ada' });
+  const tx = Transaction.issue(book.id, customer.id);
+  assert.equal('staffId' in tx, false);
+});
+
 test('issue() rejects an unknown book or customer', () => {
   const book = Book.create({ title: 'Dune' });
   const customer = Customer.create({ name: 'Ada' });

@@ -10,8 +10,8 @@ const FINE_RATE = 0.25; // per day overdue
 const stmts = {
   selectAll: db.prepare('SELECT * FROM transactions ORDER BY id DESC'),
   insert: db.prepare(`
-    INSERT INTO transactions (book_id, customer_id, type, timestamp, due_date, was_overdue, late_days, fine_amount)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO transactions (book_id, customer_id, type, timestamp, due_date, was_overdue, late_days, fine_amount, staff_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   selectById: db.prepare('SELECT * FROM transactions WHERE id = ?'),
   countIssuesByBook: db.prepare(`
@@ -41,6 +41,7 @@ function rowToTransaction(row) {
     ...(row.was_overdue !== null ? { wasOverdue: Boolean(row.was_overdue) } : {}),
     ...(row.late_days !== null ? { lateDays: row.late_days } : {}),
     ...(row.fine_amount !== null ? { fineAmount: row.fine_amount } : {}),
+    ...(row.staff_id !== null ? { staffId: row.staff_id } : {}),
   };
 }
 
@@ -58,13 +59,14 @@ const Transaction = {
       extra.dueDate ?? null,
       extra.wasOverdue !== undefined ? (extra.wasOverdue ? 1 : 0) : null,
       extra.lateDays ?? null,
-      extra.fineAmount ?? null
+      extra.fineAmount ?? null,
+      extra.staffId ?? null
     );
     return rowToTransaction(stmts.selectById.get(info.lastInsertRowid));
   },
 
   /** Issues a copy of a book to a customer. Throws a {status, message} error on failure. */
-  issue(bookId, customerId, branchId) {
+  issue(bookId, customerId, branchId, staffId) {
     const book = Book.getById(bookId);
     if (!book) throw { status: 404, message: `Book ${bookId} not found.` };
 
@@ -82,11 +84,11 @@ const Transaction = {
     if (holds.length > 0 && holds[0] === customerId) {
       Book.shiftHold(bookId);
     }
-    return this._record(bookId, customerId, 'ISSUE', { dueDate });
+    return this._record(bookId, customerId, 'ISSUE', { dueDate, staffId });
   },
 
   /** Returns a copy of a book. Throws a {status, message} error on failure. */
-  return_(bookId, customerId) {
+  return_(bookId, customerId, staffId) {
     const book = Book.getById(bookId);
     if (!book) throw { status: 404, message: `Book ${bookId} not found.` };
 
@@ -96,12 +98,12 @@ const Transaction = {
     const lateDays = wasOverdue ? daysLate(priorDueDate) : 0;
     const fineAmount = Math.round(lateDays * FINE_RATE * 100) / 100;
 
-    return this._record(bookId, customerId, 'RETURN', { wasOverdue, lateDays, fineAmount });
+    return this._record(bookId, customerId, 'RETURN', { wasOverdue, lateDays, fineAmount, staffId });
   },
 
   /** Renews the copy a customer currently has checked out, pushing its due date out
    *  another loan period. Throws a {status, message} error on failure. */
-  renew(bookId, customerId) {
+  renew(bookId, customerId, staffId) {
     const book = Book.getById(bookId);
     if (!book) throw { status: 404, message: `Book ${bookId} not found.` };
 
@@ -113,7 +115,7 @@ const Transaction = {
     const base = Book.isCopyOverdue(copy) ? Date.now() : new Date(copy.dueDate).getTime();
     const dueDate = new Date(base + LOAN_DAYS * 24 * 60 * 60 * 1000).toISOString();
     Book.renewCopy(bookId, customerId, dueDate);
-    return this._record(bookId, customerId, 'RENEW', { dueDate });
+    return this._record(bookId, customerId, 'RENEW', { dueDate, staffId });
   },
 
   /** Total unpaid fines outstanding right now, across all currently-overdue copies. */

@@ -2,6 +2,7 @@
 
 const Transaction = require('../models/Transaction');
 const { sendJson } = require('../router');
+const { getSessionStaffId } = require('../auth');
 
 function register(router) {
   router.get('/api/transactions', (req, res) => {
@@ -13,7 +14,13 @@ function register(router) {
     if (!bookId || !customerId) {
       return sendJson(res, 400, { error: 'bookId and customerId are required.' });
     }
-    const transaction = Transaction.issue(Number(bookId), Number(customerId), branchId ? Number(branchId) : undefined);
+    const staffId = getSessionStaffId(req.cookies?.session);
+    const transaction = Transaction.issue(
+      Number(bookId),
+      Number(customerId),
+      branchId ? Number(branchId) : undefined,
+      staffId
+    );
     sendJson(res, 201, transaction);
   });
 
@@ -22,7 +29,8 @@ function register(router) {
     if (!bookId || !customerId) {
       return sendJson(res, 400, { error: 'bookId and customerId are required.' });
     }
-    const transaction = Transaction.return_(Number(bookId), Number(customerId));
+    const staffId = getSessionStaffId(req.cookies?.session);
+    const transaction = Transaction.return_(Number(bookId), Number(customerId), staffId);
     sendJson(res, 201, transaction);
   });
 
@@ -31,7 +39,8 @@ function register(router) {
     if (!bookId || !customerId) {
       return sendJson(res, 400, { error: 'bookId and customerId are required.' });
     }
-    const transaction = Transaction.renew(Number(bookId), Number(customerId));
+    const staffId = getSessionStaffId(req.cookies?.session);
+    const transaction = Transaction.renew(Number(bookId), Number(customerId), staffId);
     sendJson(res, 201, transaction);
   });
 

@@ -60,7 +60,8 @@ db.exec(`
     due_date TEXT,
     was_overdue INTEGER,
     late_days INTEGER,
-    fine_amount REAL
+    fine_amount REAL,
+    staff_id INTEGER
   );
 
   CREATE TABLE IF NOT EXISTS staff (
@@ -96,6 +97,7 @@ function ensureColumn(table, column, definition) {
 }
 ensureColumn('copies', 'branch_id', 'branch_id INTEGER REFERENCES branches(id)');
 ensureColumn('staff', 'role', "role TEXT NOT NULL DEFAULT 'staff'");
+ensureColumn('transactions', 'staff_id', 'staff_id INTEGER');
 
 // If no admin exists at all (a fresh table default, or every admin account
 // somehow got removed), promote the earliest account so nobody's locked

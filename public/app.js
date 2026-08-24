@@ -335,6 +335,7 @@ function renderTransactions() {
 
   const bookTitle = (id) => state.books.find((b) => b.id === id)?.title || `Book ${id}`;
   const customerName = (id) => state.customers.find((c) => c.id === id)?.name || `Member ${id}`;
+  const staffName = (id) => (id ? state.staff.find((s) => s.id === id)?.username || `Staff ${id}` : '\u2014');
 
   for (const t of state.transactions) {
     const row = document.createElement('tr');
@@ -352,6 +353,7 @@ function renderTransactions() {
       <td>${escapeHtml(bookTitle(t.bookId))}</td>
       <td>${escapeHtml(customerName(t.customerId))}</td>
       <td>${dueCell}</td>
+      <td>${escapeHtml(staffName(t.staffId))}</td>
       <td>${when}</td>
     `;
     body.appendChild(row);
@@ -974,8 +976,9 @@ document.getElementById('export-csv').addEventListener('click', () => {
 
   const bookTitle = (id) => state.books.find((b) => b.id === id)?.title || `Book ${id}`;
   const customerName = (id) => state.customers.find((c) => c.id === id)?.name || `Member ${id}`;
+  const staffName = (id) => (id ? state.staff.find((s) => s.id === id)?.username || `Staff ${id}` : '');
 
-  const headers = ['ID', 'Type', 'Book', 'Member', 'Due Date', 'Fine', 'Timestamp'];
+  const headers = ['ID', 'Type', 'Book', 'Member', 'Due Date', 'Fine', 'Staff', 'Timestamp'];
   const rows = state.transactions.map((t) => [
     t.id,
     t.type,
@@ -983,6 +986,7 @@ document.getElementById('export-csv').addEventListener('click', () => {
     customerName(t.customerId),
     t.dueDate ? new Date(t.dueDate).toISOString() : '',
     t.type === 'RETURN' && t.wasOverdue ? t.fineAmount.toFixed(2) : '',
+    staffName(t.staffId),
     t.timestamp,
   ]);
 
