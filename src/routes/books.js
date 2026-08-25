@@ -15,11 +15,11 @@ function register(router) {
   });
 
   router.post('/api/books', (req, res) => {
-    const { title, author, cover, copies, branchId } = req.body;
+    const { title, author, cover, copies, branchId, category } = req.body;
     if (!title || !String(title).trim()) {
       return sendJson(res, 400, { error: 'Title is required.' });
     }
-    const book = Book.create({ title, author, cover, copies, branchId });
+    const book = Book.create({ title, author, cover, copies, branchId, category });
     sendJson(res, 201, Book.withStats(book));
   });
 

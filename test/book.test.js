@@ -24,6 +24,20 @@ test('create() defaults to 1 copy when not specified', () => {
   assert.equal(book.copies.length, 1);
 });
 
+test('category is stored when given, null otherwise', () => {
+  const withCat = Book.create({ title: 'Dune', category: 'Science Fiction' });
+  assert.equal(withCat.category, 'Science Fiction');
+
+  const withoutCat = Book.create({ title: 'Untitled' });
+  assert.equal(withoutCat.category, null);
+});
+
+test('update() can change a book\'s category', () => {
+  const book = Book.create({ title: 'Foundation' });
+  const updated = Book.update(book.id, { category: 'Classic Sci-Fi' });
+  assert.equal(updated.category, 'Classic Sci-Fi');
+});
+
 test('create() clamps copy count to at least 1', () => {
   const book = Book.create({ title: 'Weird', copies: -5 });
   assert.equal(book.copies.length, 1);

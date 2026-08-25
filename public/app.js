@@ -2,6 +2,7 @@
 
 const state = { books: [], customers: [], transactions: [], editingStaffId: null };
 const search = { books: '', customers: '' };
+let categoryFilter = '';
 const prevStats = {};
 let pendingCoverDataUrl = null;
 
@@ -226,9 +227,12 @@ function renderBooks() {
   document.getElementById('count-books').textContent = state.books.length;
 
   const q = search.books.trim().toLowerCase();
-  const filtered = q
+  let filtered = q
     ? state.books.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(q))
     : state.books;
+  if (categoryFilter) {
+    filtered = filtered.filter((b) => (b.category || '') === categoryFilter);
+  }
 
   grid.innerHTML = '';
   empty.hidden = state.books.length > 0;
@@ -263,6 +267,7 @@ function renderBooks() {
       <p class="card-id">NO. ${String(book.id).padStart(4, '0')}</p>
       <h3>${escapeHtml(book.title)}</h3>
       <p class="card-sub">${escapeHtml(book.author || 'Unknown author')}</p>
+      ${book.category ? `<span class="category-chip">${escapeHtml(book.category)}</span>` : ''}
       <span class="status-stamp ${statusClass}">${statusLabel}</span>
       ${book.branchAvailability && book.branchAvailability.length > 1 ? `
         <div class="branch-breakdown">
@@ -605,6 +610,25 @@ function renderBranches() {
   });
 }
 
+function populateCategoryOptions() {
+  const categories = [...new Set(state.books.map((b) => b.category).filter(Boolean))].sort();
+
+  const datalist = document.getElementById('category-suggestions');
+  datalist.innerHTML = categories.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('');
+
+  const filterSelect = document.getElementById('filter-category');
+  const previous = filterSelect.value;
+  filterSelect.innerHTML =
+    '<option value="">All categories</option>' +
+    categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  if (categories.includes(previous)) filterSelect.value = previous;
+}
+
+document.getElementById('filter-category').addEventListener('change', (e) => {
+  categoryFilter = e.target.value;
+  renderBooks();
+});
+
 function populateBranchSelects() {
   const selects = [document.getElementById('book-branch-select'), document.getElementById('desk-branch-select')];
   for (const select of selects) {
@@ -751,6 +775,7 @@ async function loadAll() {
   renderReminders();
   renderStaff();
   renderSignedInAs();
+  populateCategoryOptions();
 }
 
 /* -------------------- search -------------------- */
@@ -789,13 +814,14 @@ document.getElementById('form-book').addEventListener('submit', async (e) => {
   const form = e.target;
   const title = form.title.value.trim();
   const author = form.author.value.trim();
+  const category = form.category.value.trim();
   const copies = form.copies.value ? Number(form.copies.value) : 1;
   const branchId = form.branchId.value ? Number(form.branchId.value) : undefined;
 
   try {
     await api('/api/books', {
       method: 'POST',
-      body: JSON.stringify({ title, author, cover: pendingCoverDataUrl, copies, branchId }),
+      body: JSON.stringify({ title, author, category, cover: pendingCoverDataUrl, copies, branchId }),
     });
     form.reset();
     pendingCoverDataUrl = null;

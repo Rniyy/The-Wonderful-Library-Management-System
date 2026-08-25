@@ -8,8 +8,8 @@ const { DEFAULT_BRANCH_ID } = db;
 const stmts = {
   selectBook: db.prepare('SELECT * FROM books WHERE id = ?'),
   selectAllBooks: db.prepare('SELECT * FROM books ORDER BY id'),
-  insertBook: db.prepare('INSERT INTO books (title, author, cover) VALUES (?, ?, ?)'),
-  updateBook: db.prepare('UPDATE books SET title = ?, author = ?, cover = ? WHERE id = ?'),
+  insertBook: db.prepare('INSERT INTO books (title, author, cover, category) VALUES (?, ?, ?, ?)'),
+  updateBook: db.prepare('UPDATE books SET title = ?, author = ?, cover = ?, category = ? WHERE id = ?'),
   deleteBook: db.prepare('DELETE FROM books WHERE id = ?'),
 
   selectCopies: db.prepare('SELECT * FROM copies WHERE book_id = ? ORDER BY copy_number'),
@@ -44,6 +44,7 @@ function composeBook(row) {
     title: row.title,
     author: row.author,
     cover: row.cover,
+    category: row.category,
     holds,
     copies,
   };
@@ -58,13 +59,14 @@ const Book = {
     return composeBook(stmts.selectBook.get(id));
   },
 
-  create({ title, author, cover, copies, branchId }) {
+  create({ title, author, cover, copies, branchId, category }) {
     const copyCount = Math.min(Math.max(Number(copies) || 1, 1), 999);
     const resolvedBranchId = branchId ? Number(branchId) : DEFAULT_BRANCH_ID;
     const info = stmts.insertBook.run(
       String(title).trim(),
       String(author || 'Unknown').trim(),
-      cover ? String(cover) : null
+      cover ? String(cover) : null,
+      category ? String(category).trim() : null
     );
     const bookId = info.lastInsertRowid;
     for (let i = 1; i <= copyCount; i++) {
@@ -93,7 +95,8 @@ const Book = {
     const title = changes.title !== undefined ? changes.title : book.title;
     const author = changes.author !== undefined ? changes.author : book.author;
     const cover = changes.cover !== undefined ? changes.cover : book.cover;
-    stmts.updateBook.run(title, author, cover, id);
+    const category = changes.category !== undefined ? changes.category : book.category;
+    stmts.updateBook.run(title, author, cover, category, id);
     return this.getById(id);
   },
 

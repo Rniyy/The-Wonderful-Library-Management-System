@@ -89,6 +89,10 @@
         <div class="field-row">
           <label>Title<input type="text" name="title" placeholder="The Left Hand of Darkness" required /></label>
           <label>Author<input type="text" name="author" placeholder="Ursula K. Le Guin" /></label>
+          <label>Category
+            <input type="text" name="category" list="category-suggestions" placeholder="e.g. Science Fiction" />
+            <datalist id="category-suggestions"></datalist>
+          </label>
           <label class="copies-field">Copies<input type="number" name="copies" min="1" max="999" value="1" /></label>
           <label class="branch-field">Branch<select name="branchId" id="book-branch-select"></select></label>
         </div>
@@ -108,6 +112,7 @@
 
       <div class="search-row">
         <input type="search" id="search-books" placeholder="Search catalog by title or author&hellip;" />
+        <select id="filter-category"><option value="">All categories</option></select>
       </div>
       <div class="card-grid" id="grid-books"></div>
       <p class="empty-note" id="empty-books" hidden>The catalog drawer is empty. Add the first title above.</p>
