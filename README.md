@@ -9,7 +9,9 @@ monolithic `.cpp` files.
 
 ## Features
 
-- **Catalog** — add, list, and withdraw books
+- **Catalog** — add, list, and withdraw books; organize by free-text
+  category/genre with a filter dropdown and autocomplete suggestions
+  drawn from categories already in use
 - **Members** — enroll, list, and withdraw library members
 - **Circulation** — issue a book to a member, return it, and browse the
   full transaction ledger (newest first)
@@ -108,7 +110,7 @@ random port, including auth enforcement and error handling).
 |--------|-------------------------------------|-------------------------------------------|
 | GET    | `/api/books`                       | List all books (with copy/branch stats)  |
 | GET    | `/api/books/:id`                   | Get one book                             |
-| POST   | `/api/books`                       | Add a book `{ title, author, cover, copies, branchId }` |
+| POST   | `/api/books`                       | Add a book `{ title, author, category, cover, copies, branchId }` |
 | PUT    | `/api/books/:id`                   | Update a book                            |
 | DELETE | `/api/books/:id`                   | Remove a book (blocked if a copy is out) |
 | POST   | `/api/books/:id/copies`            | Add copies at a branch `{ branchId, count }` |
