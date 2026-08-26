@@ -12,6 +12,9 @@ monolithic `.cpp` files.
 - **Catalog** — add, list, and withdraw books; organize by free-text
   category/genre with a filter dropdown and autocomplete suggestions
   drawn from categories already in use
+- **Public catalog** (`/catalog.html`) — a read-only, no-login-required
+  page for patrons to browse titles and check availability. Never shows
+  who currently has a book or who's on the hold queue — just counts
 - **Members** — enroll, list, and withdraw library members
 - **Circulation** — issue a book to a member, return it, and browse the
   full transaction ledger (newest first)
@@ -96,10 +99,12 @@ random port, including auth enforcement and error handling).
 │   └── data/
 │       └── db.js                 # SQLite setup + JSON/schema migrations
 ├── public/                    # frontend (served as static files)
-│   ├── index.html
+│   ├── index.html               # staff app (requires sign-in)
+│   ├── catalog.html             # public read-only catalog (no sign-in)
+│   ├── catalog.js
 │   ├── styles.css
 │   └── app.js
-├── tests/                     # node --test suite (models)
+├── tests/                     # node --test suite (models + HTTP routes)
 ├── data/                      # generated at runtime (gitignored)
 └── legacy-cpp/                # original console version, kept for history
 ```
@@ -108,6 +113,7 @@ random port, including auth enforcement and error handling).
 
 | Method | Path                              | Description                              |
 |--------|-------------------------------------|-------------------------------------------|
+| GET    | `/api/catalog`                     | Public, no login required — sanitized read-only catalog |
 | GET    | `/api/books`                       | List all books (with copy/branch stats)  |
 | GET    | `/api/books/:id`                   | Get one book                             |
 | POST   | `/api/books`                       | Add a book `{ title, author, category, cover, copies, branchId }` |
