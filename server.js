@@ -42,7 +42,7 @@ backupRoutes.register(router);
 // Every /api/* route requires a valid session except login itself.
 // Static files (including index.html) stay public — the frontend shows
 // a login screen and only starts calling protected endpoints once signed in.
-const PUBLIC_API_PATHS = new Set(['/api/login']);
+const PUBLIC_API_PATHS = new Set(['/api/login', '/api/catalog']);
 
 function serveStatic(req, res, urlPath) {
   let filePath = urlPath === '/' ? '/index.html' : urlPath;

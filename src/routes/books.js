@@ -4,6 +4,27 @@ const Book = require('../models/Book');
 const { sendJson } = require('../router');
 
 function register(router) {
+  // Public, read-only, no login required — deliberately strips anything
+  // that identifies a specific member (who's holding a copy, who's in the
+  // hold queue) while still showing real availability.
+  router.get('/api/catalog', (req, res) => {
+    const publicBooks = Book.getAll().map((book) => {
+      const stats = Book.withStats(book);
+      return {
+        id: stats.id,
+        title: stats.title,
+        author: stats.author,
+        category: stats.category,
+        cover: stats.cover,
+        totalCopies: stats.totalCopies,
+        availableCopies: stats.availableCopies,
+        holdCount: (book.holds || []).length,
+        branchAvailability: stats.branchAvailability,
+      };
+    });
+    sendJson(res, 200, publicBooks);
+  });
+
   router.get('/api/books', (req, res) => {
     sendJson(res, 200, Book.getAll().map((b) => Book.withStats(b)));
   });

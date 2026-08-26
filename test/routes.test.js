@@ -137,3 +137,25 @@ test('malformed JSON body is rejected with 400 rather than crashing the server',
   const followUp = await c.get('/api/books');
   assert.equal(followUp.status, 200);
 });
+
+test('the public catalog endpoint works without signing in', async () => {
+  const res = await client().get('/api/catalog');
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.json));
+});
+
+test('the public catalog never exposes who has a book or who is on hold', async () => {
+  const admin = client();
+  await admin.post('/api/login', { username: 'admin', password: 'testpass1' });
+  const bookRes = await admin.post('/api/books', { title: 'Public Catalog Test Book', copies: 1 });
+  const custRes = await admin.post('/api/customers', { name: 'Ada Lovelace' });
+  await admin.post('/api/transactions/issue', { bookId: bookRes.json.id, customerId: custRes.json.id, branchId: 1 });
+
+  const publicRes = await client().get('/api/catalog');
+  const book = publicRes.json.find((b) => b.id === bookRes.json.id);
+  assert.ok(book, 'expected the book to appear in the public catalog');
+  assert.equal(book.availableCopies, 0);
+  assert.equal('copies' in book, false);
+  assert.equal('holds' in book, false);
+  assert.equal(JSON.stringify(book).includes('Ada Lovelace'), false);
+});
