@@ -1,5 +1,17 @@
 'use strict';
 
+/* -------------------- theme toggle -------------------- */
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  }
+});
+
 const state = { books: [], customers: [], transactions: [], editingStaffId: null };
 const search = { books: '', customers: '' };
 let categoryFilter = '';
