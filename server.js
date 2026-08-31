@@ -29,6 +29,23 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'", // no unsafe-inline — theme-init.js is an external file specifically so this can stay strict
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // inline style="" is used for dynamic colors/widths (spine colors, progress bars) — far lower risk than inline script
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https:", // data: for uploaded cover images, https: for ISBN-lookup covers from Open Library
+  "connect-src 'self' https://openlibrary.org https://covers.openlibrary.org",
+  "frame-ancestors 'none'",
+].join('; ');
+
+function setSecurityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy', CSP);
+}
+
 const router = new Router();
 authRoutes.register(router);
 bookRoutes.register(router);
@@ -66,6 +83,7 @@ function serveStatic(req, res, urlPath) {
 }
 
 const server = http.createServer(async (req, res) => {
+  setSecurityHeaders(res);
   const { pathname } = new URL(req.url, 'http://localhost');
   req.cookies = parseCookies(req);
 

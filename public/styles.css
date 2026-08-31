@@ -370,6 +370,7 @@ body {
   text-underline-offset: 2px;
 }
 .logout-button:hover { color: var(--text-muted); }
+.logout-button--block { display: block; margin-top: 16px; }
 
 .you-tag {
   display: inline-block;
