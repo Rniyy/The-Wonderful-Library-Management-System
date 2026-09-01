@@ -214,13 +214,23 @@ instances behind a load balancer, each one tracks independently.
 
 Every response includes `X-Content-Type-Options: nosniff`,
 `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
-and a `Content-Security-Policy` that only allows scripts from this server
+a `Content-Security-Policy` that only allows scripts from this server
 (no inline scripts at all — `theme-init.js` is an external file
 specifically so this can stay strict), styles from this server plus
 Google Fonts (inline `style=""` is allowed, since dynamic colors and
 progress-bar widths use it — a much lower risk than inline scripts),
 and network requests limited to this server and Open Library (for ISBN
-lookup and cover images).
+lookup and cover images); and a `Permissions-Policy` that only allows
+camera access (for barcode scanning) from this origin and switches off
+everything else (microphone, geolocation, etc.).
+
+The session cookie is `HttpOnly` and `SameSite=Lax` always, and gets the
+`Secure` flag too whenever the connection is genuinely HTTPS. If you're
+running behind a reverse proxy that terminates TLS (so this Node process
+only ever sees plain HTTP), set `TRUST_PROXY=true` so it honors the
+proxy's `X-Forwarded-Proto` header for that — this is opt-in because that
+header can otherwise be spoofed by anyone who can reach this process
+directly.
 
 ### Backup & restore
 
