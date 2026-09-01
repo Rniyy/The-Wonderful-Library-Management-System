@@ -44,6 +44,12 @@ function setSecurityHeaders(res) {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Content-Security-Policy', CSP);
+  // camera is the only sensitive browser feature this app uses (barcode scanning),
+  // and only from this origin — everything else is switched off by default.
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
+  );
 }
 
 const router = new Router();

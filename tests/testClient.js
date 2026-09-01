@@ -38,7 +38,7 @@ class TestClient {
             } catch {
               // non-JSON response (e.g. static file) — leave json null, caller can use .raw
             }
-            resolve({ status: res.statusCode, json, raw });
+            resolve({ status: res.statusCode, json, raw, headers: res.headers });
           });
         }
       );

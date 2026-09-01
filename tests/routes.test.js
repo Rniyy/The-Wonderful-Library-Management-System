@@ -159,3 +159,19 @@ test('the public catalog never exposes who has a book or who is on hold', async 
   assert.equal('holds' in book, false);
   assert.equal(JSON.stringify(book).includes('Ada Lovelace'), false);
 });
+
+test('security headers are present on every response', async () => {
+  const res = await client().get('/api/catalog');
+  assert.equal(res.headers['x-content-type-options'], 'nosniff');
+  assert.equal(res.headers['x-frame-options'], 'DENY');
+  assert.ok(res.headers['content-security-policy'].includes("script-src 'self'"));
+  assert.ok(res.headers['permissions-policy'].includes('camera=(self)'));
+});
+
+test('the session cookie is not marked Secure over plain HTTP', async () => {
+  const res = await client().post('/api/login', { username: 'admin', password: 'testpass1' });
+  const setCookie = res.headers['set-cookie'][0];
+  assert.ok(setCookie.includes('HttpOnly'));
+  assert.ok(setCookie.includes('SameSite=Lax'));
+  assert.equal(setCookie.includes('Secure'), false);
+});

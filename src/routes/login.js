@@ -9,6 +9,15 @@ function clientKey(req) {
   return req.socket.remoteAddress || 'unknown';
 }
 
+/** True if this request actually arrived over HTTPS — checks the raw socket first,
+ *  and only trusts a reverse proxy's X-Forwarded-Proto header when TRUST_PROXY=true
+ *  is explicitly set (that header is otherwise spoofable by the client). */
+function isSecureRequest(req) {
+  if (req.socket.encrypted) return true;
+  if (process.env.TRUST_PROXY === 'true' && req.headers['x-forwarded-proto'] === 'https') return true;
+  return false;
+}
+
 function register(router) {
   router.post('/api/login', (req, res) => {
     const key = clientKey(req);
@@ -30,9 +39,10 @@ function register(router) {
 
     rateLimiter.recordSuccess(key);
     const token = createSession(staff.id);
+    const secureFlag = isSecureRequest(req) ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
-      `session=${token}; HttpOnly; Path=/; Max-Age=${12 * 60 * 60}; SameSite=Lax`
+      `session=${token}; HttpOnly; Path=/; Max-Age=${12 * 60 * 60}; SameSite=Lax${secureFlag}`
     );
     sendJson(res, 200, { ok: true, staff });
   });
@@ -40,7 +50,8 @@ function register(router) {
   router.post('/api/logout', (req, res) => {
     const token = req.cookies?.session;
     if (token) destroySession(token);
-    res.setHeader('Set-Cookie', 'session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax');
+    const secureFlag = isSecureRequest(req) ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`);
     sendJson(res, 200, { ok: true });
   });
 
