@@ -9,6 +9,9 @@ monolithic `.cpp` files.
 
 ## Features
 
+- **Audit log** — every book, branch, and staff-account change (create,
+  edit, remove) is recorded with who did it and when. Admin only, from
+  the Staff tab. Never logs password values, only that one changed
 - **Dark mode** — a toggle in the top-right corner of every page, on both
   the staff app and the public catalog. Remembers your choice
   (`localStorage`), and defaults to your OS preference on first visit
@@ -146,6 +149,7 @@ random port, including auth enforcement and error handling).
 | PUT    | `/api/staff/:id`                   | Edit an account — self, or any account if admin |
 | DELETE | `/api/staff/:id`                   | Remove a staff account — admin only, not your own, not the last admin |
 | GET    | `/api/backup`                      | Download a full database backup — admin only |
+| GET    | `/api/audit-log`                   | Recent administrative actions — admin only |
 | POST   | `/api/backup/restore`              | Restore from an uploaded backup file — admin only, requires a server restart to take effect |
 | POST   | `/api/login`                       | Sign in `{ username, password }`         |
 | POST   | `/api/logout`                      | Sign out                                 |
