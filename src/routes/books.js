@@ -2,6 +2,8 @@
 
 const Book = require('../models/Book');
 const { sendJson } = require('../router');
+const AuditLog = require('../models/AuditLog');
+const { getSessionStaffId } = require('../auth');
 
 function register(router) {
   // Public, read-only, no login required — deliberately strips anything
@@ -41,6 +43,7 @@ function register(router) {
       return sendJson(res, 400, { error: 'Title is required.' });
     }
     const book = Book.create({ title, author, cover, copies, branchId, category });
+    AuditLog.record(getSessionStaffId(req.cookies?.session), 'book.create', 'book', book.id, { title: book.title });
     sendJson(res, 201, Book.withStats(book));
   });
 
@@ -58,7 +61,12 @@ function register(router) {
   });
 
   router.delete('/api/books/:id', (req, res) => {
-    Book.remove(Number(req.params.id));
+    const id = Number(req.params.id);
+    const existing = Book.getById(id);
+    Book.remove(id);
+    AuditLog.record(getSessionStaffId(req.cookies?.session), 'book.remove', 'book', id, {
+      title: existing ? existing.title : undefined,
+    });
     sendJson(res, 200, { removed: true });
   });
 

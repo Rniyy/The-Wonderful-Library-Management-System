@@ -175,3 +175,22 @@ test('the session cookie is not marked Secure over plain HTTP', async () => {
   assert.ok(setCookie.includes('SameSite=Lax'));
   assert.equal(setCookie.includes('Secure'), false);
 });
+
+test('audit log records who created a book, and is admin-only to view', async () => {
+  const admin = client();
+  await admin.post('/api/login', { username: 'admin', password: 'testpass1' });
+  const bookRes = await admin.post('/api/books', { title: 'Audit Log Test Book' });
+
+  const auditRes = await admin.get('/api/audit-log');
+  assert.equal(auditRes.status, 200);
+  const entry = auditRes.json.find((e) => e.action === 'book.create' && e.targetId === bookRes.json.id);
+  assert.ok(entry, 'expected a book.create entry for the new book');
+  assert.equal(entry.staffUsername, 'admin');
+  assert.equal(entry.details.title, 'Audit Log Test Book');
+
+  const staffUser = client();
+  await admin.post('/api/staff', { username: 'regular2', password: 'regularpass1' });
+  await staffUser.post('/api/login', { username: 'regular2', password: 'regularpass1' });
+  const blockedRes = await staffUser.get('/api/audit-log');
+  assert.equal(blockedRes.status, 403);
+});

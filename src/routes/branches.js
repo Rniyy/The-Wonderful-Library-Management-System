@@ -2,6 +2,8 @@
 
 const Branch = require('../models/Branch');
 const { sendJson } = require('../router');
+const AuditLog = require('../models/AuditLog');
+const { getSessionStaffId } = require('../auth');
 
 function register(router) {
   router.get('/api/branches', (req, res) => {
@@ -20,6 +22,7 @@ function register(router) {
       return sendJson(res, 400, { error: 'Name is required.' });
     }
     const branch = Branch.create({ name, address });
+    AuditLog.record(getSessionStaffId(req.cookies?.session), 'branch.create', 'branch', branch.id, { name: branch.name });
     sendJson(res, 201, branch);
   });
 
@@ -30,7 +33,12 @@ function register(router) {
   });
 
   router.delete('/api/branches/:id', (req, res) => {
-    Branch.remove(Number(req.params.id));
+    const id = Number(req.params.id);
+    const existing = Branch.getById(id);
+    Branch.remove(id);
+    AuditLog.record(getSessionStaffId(req.cookies?.session), 'branch.remove', 'branch', id, {
+      name: existing ? existing.name : undefined,
+    });
     sendJson(res, 200, { removed: true });
   });
 }

@@ -3,6 +3,7 @@
 const Staff = require('../models/Staff');
 const { getSessionStaffId } = require('../auth');
 const { sendJson } = require('../router');
+const AuditLog = require('../models/AuditLog');
 
 function requireAdmin(req, res) {
   const currentId = getSessionStaffId(req.cookies?.session);
@@ -22,6 +23,10 @@ function register(router) {
     if (!requireAdmin(req, res)) return;
     const { username, password, role } = req.body;
     const staff = Staff.create({ username, password, role });
+    AuditLog.record(getSessionStaffId(req.cookies?.session), 'staff.create', 'staff', staff.id, {
+      username: staff.username,
+      role: staff.role,
+    });
     sendJson(res, 201, staff);
   });
 
@@ -44,6 +49,12 @@ function register(router) {
     }
 
     const staff = Staff.update(id, { username, password, role });
+    // Never log the password itself — just note that it changed.
+    const changed = [];
+    if (username !== undefined) changed.push('username');
+    if (password !== undefined) changed.push('password');
+    if (role !== undefined) changed.push('role');
+    AuditLog.record(currentId, 'staff.update', 'staff', id, { username: staff.username, changed });
     sendJson(res, 200, staff);
   });
 
@@ -54,7 +65,11 @@ function register(router) {
     if (id === currentId) {
       return sendJson(res, 409, { error: "Can't remove the account you're currently signed in as." });
     }
+    const existing = Staff.getById(id);
     Staff.remove(id);
+    AuditLog.record(currentId, 'staff.remove', 'staff', id, {
+      username: existing ? existing.username : undefined,
+    });
     sendJson(res, 200, { removed: true });
   });
 }

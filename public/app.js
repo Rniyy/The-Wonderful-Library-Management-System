@@ -788,6 +788,18 @@ async function loadAll() {
   renderStaff();
   renderSignedInAs();
   populateCategoryOptions();
+
+  // Admin-only endpoint — fetched separately so a 403 here (for non-admin
+  // staff) never breaks the rest of the page load above.
+  document.getElementById('audit-log-card').hidden = !(state.me && state.me.role === 'admin');
+  if (state.me && state.me.role === 'admin') {
+    try {
+      state.auditLog = await api('/api/audit-log');
+      renderAuditLog();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
 }
 
 /* -------------------- search -------------------- */
@@ -956,6 +968,42 @@ document.getElementById('grid-customers').addEventListener('click', async (e) =>
 function csvEscape(value) {
   const str = String(value ?? '');
   return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function auditDescription(entry) {
+  const d = entry.details || {};
+  switch (entry.action) {
+    case 'book.create': return `Added "${d.title || 'a book'}" to the catalog`;
+    case 'book.remove': return `Removed "${d.title || 'a book'}" from the catalog`;
+    case 'branch.create': return `Added branch "${d.name || ''}"`;
+    case 'branch.remove': return `Removed branch "${d.name || ''}"`;
+    case 'staff.create': return `Created staff account "${d.username || ''}" (${d.role || 'staff'})`;
+    case 'staff.update': return `Updated staff account "${d.username || ''}"${d.changed && d.changed.length ? ` (${d.changed.join(', ')})` : ''}`;
+    case 'staff.remove': return `Removed staff account "${d.username || ''}"`;
+    default: return entry.action;
+  }
+}
+
+function renderAuditLog() {
+  const list = document.getElementById('audit-log-list');
+  const empty = document.getElementById('empty-audit-log');
+  if (!state.auditLog) return;
+
+  list.innerHTML = '';
+  empty.hidden = state.auditLog.length > 0;
+
+  for (const entry of state.auditLog) {
+    const li = document.createElement('li');
+    li.className = 'reminder-item';
+    const who = entry.staffUsername || 'Unknown';
+    const when = new Date(entry.timestamp).toLocaleString();
+    li.innerHTML = `
+      <span class="audit-who">${escapeHtml(who)}</span>
+      <span class="reminder-text">${escapeHtml(auditDescription(entry))}</span>
+      <span class="reminder-email">${when}</span>
+    `;
+    list.appendChild(li);
+  }
 }
 
 function renderReminders() {

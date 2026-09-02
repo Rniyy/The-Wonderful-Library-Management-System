@@ -13,6 +13,7 @@ const branchRoutes = require('./src/routes/branches');
 const reminderRoutes = require('./src/routes/reminders');
 const staffRoutes = require('./src/routes/accounts');
 const backupRoutes = require('./src/routes/backup');
+const auditLogRoutes = require('./src/routes/auditLog');
 const Reminder = require('./src/models/Reminder');
 const { isValidSession, parseCookies } = require('./src/auth');
 
@@ -61,6 +62,7 @@ branchRoutes.register(router);
 reminderRoutes.register(router);
 staffRoutes.register(router);
 backupRoutes.register(router);
+auditLogRoutes.register(router);
 
 // Every /api/* route requires a valid session except login itself.
 // Static files (including index.html) stay public — the frontend shows

@@ -82,6 +82,16 @@ db.exec(`
     sent_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    staff_id INTEGER,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id INTEGER,
+    details TEXT,
+    timestamp TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_copies_book ON copies(book_id);
   CREATE INDEX IF NOT EXISTS idx_holds_book ON holds(book_id, position);
   CREATE INDEX IF NOT EXISTS idx_transactions_book ON transactions(book_id);
