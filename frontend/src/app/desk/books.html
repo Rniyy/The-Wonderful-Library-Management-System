@@ -1,0 +1,76 @@
+<form class="entry-form" id="form-book" (ngSubmit)="add(file)">
+  <h2>Add to catalog</h2>
+  <div class="field-row">
+    <label>ISBN lookup
+      <input type="text" name="isbn" placeholder="e.g. 9780441172719" inputmode="numeric" [ngModel]="isbn()" (ngModelChange)="isbn.set($event)" (keydown.enter)="$event.preventDefault(); lookup()" />
+    </label>
+    <button type="button" class="stamp-button stamp-button--ghost" [disabled]="looking()" (click)="lookup()">{{ looking() ? 'Looking up…' : 'Look Up' }}</button>
+  </div>
+  <div class="field-row">
+    <label>Title<input type="text" name="title" placeholder="The Left Hand of Darkness" required [ngModel]="form().title" (ngModelChange)="patch({ title: $event })" /></label>
+    <label>Author<input type="text" name="author" placeholder="Ursula K. Le Guin" [ngModel]="form().author" (ngModelChange)="patch({ author: $event })" /></label>
+    <label>Category
+      <input type="text" name="category" list="category-suggestions" placeholder="e.g. Science Fiction" [ngModel]="form().category" (ngModelChange)="patch({ category: $event })" />
+      <datalist id="category-suggestions">@for (c of store.categories(); track c) { <option [value]="c"></option> }</datalist>
+    </label>
+    <label class="copies-field">Copies<input type="number" name="copies" min="1" max="999" [ngModel]="form().copies" (ngModelChange)="patch({ copies: $event })" /></label>
+    <label class="branch-field">Branch
+      <select name="branchId" [ngModel]="branchId()" (ngModelChange)="patch({ branchId: $event })">
+        @for (b of store.branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+      </select>
+    </label>
+  </div>
+  <div class="field-row">
+    <label class="cover-field">Cover image (optional)<input #file type="file" accept="image/*" (change)="pickCover(file)" /></label>
+    @if (cover()) {
+      <div class="cover-preview">
+        <img [src]="cover()" alt="Cover preview" (error)="coverFailed(file)" />
+        <button type="button" (click)="cover.set(null); file.value = ''">Remove</button>
+      </div>
+    }
+    <button type="submit" class="stamp-button">File Card</button>
+  </div>
+  <p class="form-error" role="alert">{{ error() }}</p>
+</form>
+
+<div class="search-row">
+  <input type="search" placeholder="Search catalog by title or author…" aria-label="Search catalog" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+  <select aria-label="Category" [ngModel]="category()" (ngModelChange)="category.set($event)">
+    <option value="">All categories</option>
+    @for (c of store.categories(); track c) { <option [value]="c">{{ c }}</option> }
+  </select>
+</div>
+
+<div class="card-grid">
+  @for (book of filtered(); track book.id) {
+    @let loan = due(book);
+    <article class="index-card" [class.is-overdue]="loan?.tier === 'late'">
+      <app-book-cover [book]="book" />
+      <p class="card-id">NO. {{ pad(book.id) }}</p>
+      <h3>{{ book.title }}</h3>
+      <p class="card-sub">{{ book.author || 'Unknown author' }}</p>
+      @if (book.category) { <span class="category-chip">{{ book.category }}</span> }
+      <span class="status-stamp {{ status(book).css }}">{{ status(book).label }}</span>
+      @if ((book.branchAvailability?.length ?? 0) > 1) {
+        <div class="branch-breakdown">
+          @for (b of book.branchAvailability; track b.branchName) { <span class="branch-chip">{{ b.branchName }}: {{ b.available }}/{{ b.total }}</span> }
+        </div>
+      }
+      @if (loan) {
+        <div class="due-badge due-{{ loan.tier }}"><span class="due-dot"></span>{{ loan.label }}</div>
+        <div class="due-progress"><div class="due-progress-fill due-{{ loan.tier }}" [style.width.%]="loan.progress"></div></div>
+      }
+      @if (book.holds?.length) {
+        <div class="hold-list">
+          <p class="hold-list-label">{{ book.availableCopies === 0 ? book.holds!.length + ' on hold' : 'Reserved for' }}</p>
+          @for (id of book.holds; track id) {
+            <span class="hold-chip">{{ store.customerName(id) }}<button type="button" aria-label="Cancel hold" (click)="cancelHold(book, id)">&times;</button></span>
+          }
+        </div>
+      }
+      <div class="card-actions"><button type="button" data-remove-book (click)="withdraw(book)">Withdraw</button></div>
+    </article>
+  }
+</div>
+@if (!store.books().length) { <p class="empty-note">The catalog drawer is empty. Add the first title above.</p> }
+@else if (!filtered().length) { <p class="empty-note">No cards match that search.</p> }

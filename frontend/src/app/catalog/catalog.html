@@ -1,0 +1,42 @@
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="eyebrow">Public catalog &middot; no sign-in required</p>
+    <h1>The Library</h1>
+    <p class="tagline">Browse what's on the shelves and check availability.</p>
+    <a routerLink="/" class="logout-button">Staff sign-in &rarr;</a>
+  </div>
+</header>
+<main class="stage">
+  <div class="stats-strip">
+    <div class="stat"><span class="stat-value">{{ books().length }}</span><span class="stat-label">Titles</span></div>
+    <div class="stat"><span class="stat-value">{{ available() }}</span><span class="stat-label">Available Now</span></div>
+  </div>
+  <div class="search-row">
+    <input type="search" placeholder="Search by title or author…" aria-label="Search" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    <select aria-label="Category" [ngModel]="category()" (ngModelChange)="category.set($event)">
+      <option value="">All categories</option>
+      @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
+    </select>
+  </div>
+  <div class="card-grid">
+    @for (book of filtered(); track book.id) {
+      <article class="index-card">
+        <app-book-cover [book]="book" />
+        <p class="card-id">NO. {{ pad(book.id) }}</p>
+        <h3>{{ book.title }}</h3>
+        <p class="card-sub">{{ book.author || 'Unknown author' }}</p>
+        @if (book.category) { <span class="category-chip">{{ book.category }}</span> }
+        <span class="status-stamp {{ status(book).css }}">{{ status(book).label }}</span>
+        @if (book.holdCount) { <p class="card-sub">{{ book.holdCount }} waiting</p> }
+        @if ((book.branchAvailability?.length ?? 0) > 1) {
+          <div class="branch-breakdown">
+            @for (b of book.branchAvailability; track b.branchName) { <span class="branch-chip">{{ b.branchName }}: {{ b.available }}/{{ b.total }}</span> }
+          </div>
+        }
+      </article>
+    }
+  </div>
+  @if (failed()) { <p class="empty-note">Could not load the catalog. Please refresh to try again.</p> }
+  @else if (loaded() && !books().length) { <p class="empty-note">The catalog is empty right now.</p> }
+  @else if (loaded() && !filtered().length) { <p class="empty-note">No titles match that search.</p> }
+</main>

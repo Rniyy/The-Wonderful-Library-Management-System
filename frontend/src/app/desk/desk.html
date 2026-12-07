@@ -1,0 +1,49 @@
+<div class="login-overlay" [class.is-visible]="api.needsLogin()">
+  <form class="login-card" (ngSubmit)="signIn()">
+    <p class="eyebrow">Staff sign-in</p>
+    <h2>The Library</h2>
+    <label>Username <input type="text" name="username" autocomplete="username" required [(ngModel)]="username" /></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" /></label>
+    <button type="submit" class="stamp-button">Sign In</button>
+    <p class="form-error" role="alert">{{ loginError() }}</p>
+    <a routerLink="/catalog" class="logout-button logout-button--block">Just browsing? See the public catalog &rarr;</a>
+  </form>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="eyebrow">Est. locally &middot; Circulation System v2</p>
+    <h1>The Library</h1>
+    <p class="tagline">Catalog, members, and circulation — under one roof.</p>
+    @if (store.me(); as me) { <p class="signed-in-as">Signed in as {{ me.username }}</p> }
+    <button type="button" class="logout-button" (click)="signOut()">Sign out</button>
+  </div>
+</header>
+
+<nav class="drawer-nav" role="tablist" aria-label="Sections">
+  @for (t of tabs(); track t.id) {
+    <button type="button" class="drawer-tab" role="tab" [class.is-active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)">
+      <span class="drawer-label">{{ t.label }}</span>
+      @if (t.count !== undefined) { <span class="drawer-count">{{ t.count }}</span> }
+    </button>
+  }
+</nav>
+
+<div class="stats-strip">
+  @for (s of stats(); track s.label) {
+    <div class="stat" [class.stat--fines]="s.fines"><span class="stat-value">{{ s.value }}</span><span class="stat-label">{{ s.label }}</span></div>
+  }
+</div>
+
+<main class="stage">
+  <!-- Panels stay mounted so form input and search survive tab changes. -->
+  <section class="panel" [class.is-active]="tab() === 'books'"><app-books /></section>
+  <section class="panel" [class.is-active]="tab() === 'customers'"><app-members /></section>
+  <section class="panel" [class.is-active]="tab() === 'transactions'"><app-circulation /></section>
+  <section class="panel" [class.is-active]="tab() === 'leaderboard'"><app-leaderboard /></section>
+  <section class="panel" [class.is-active]="tab() === 'analytics'"><app-analytics /></section>
+  <section class="panel" [class.is-active]="tab() === 'branches'"><app-branches /></section>
+  <section class="panel" [class.is-active]="tab() === 'staff'"><app-staff /></section>
+</main>
+
+<div class="toast" role="status" aria-live="polite" [class.is-visible]="toast.visible()" [class.is-error]="toast.isError()">{{ toast.message() }}</div>

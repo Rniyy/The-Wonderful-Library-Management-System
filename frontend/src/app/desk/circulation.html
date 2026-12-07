@@ -1,0 +1,87 @@
+<form class="entry-form" id="form-transaction" (ngSubmit)="submit('issue')">
+  <h2>Circulation desk</h2>
+  <div class="field-row">
+    <label>Book ID
+      <span class="input-with-scan">
+        <input type="number" name="bookId" min="1" required [ngModel]="bookId()" (ngModelChange)="bookId.set($event)" />
+        <button type="button" class="scan-btn" aria-label="Scan book barcode" (click)="scanTarget = 'book'; scanner.start()">&#9635;</button>
+      </span>
+      <small class="field-hint" aria-live="polite" [class.is-missing]="bookId() && !bookHint()">{{ bookId() ? bookHint() || 'No match for this ID' : '' }}</small>
+    </label>
+    <label>Member ID
+      <span class="input-with-scan">
+        <input type="number" name="customerId" min="1" required [ngModel]="customerId()" (ngModelChange)="customerId.set($event)" />
+        <button type="button" class="scan-btn" aria-label="Scan member barcode" (click)="scanTarget = 'customer'; scanner.start()">&#9635;</button>
+      </span>
+      <small class="field-hint" aria-live="polite" [class.is-missing]="customerId() && !customerHint()">{{ customerId() ? customerHint() || 'No match for this ID' : '' }}</small>
+    </label>
+    <label class="branch-field">Issuing branch
+      <select name="branchId" [ngModel]="branch()" (ngModelChange)="branchId.set($event)">
+        @for (b of store.branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+      </select>
+    </label>
+    <div class="button-pair">
+      <button type="submit" class="stamp-button">Stamp Out</button>
+      <button type="button" class="stamp-button stamp-button--ghost" (click)="submit('return')">Stamp In</button>
+      <button type="button" class="stamp-button stamp-button--renew" (click)="submit('renew')">Renew</button>
+      <button type="button" class="stamp-button stamp-button--hold" (click)="submit('hold')">Reserve</button>
+    </div>
+  </div>
+  <p class="form-error" role="alert">{{ error() }}</p>
+</form>
+
+<div class="reminders-card">
+  <div class="reminders-header">
+    <h2 class="leaderboard-heading">Due-date reminders</h2>
+    <button type="button" class="export-button" [disabled]="sending()" (click)="sendReminders()">{{ sending() ? 'Checking…' : 'Check & Send Now' }}</button>
+  </div>
+  <p class="reminders-status">
+    {{ store.reminders().due.length ? store.reminders().due.length + ' to notify.' : 'Nothing due soon or overdue right now.' }}
+    @if (!store.reminders().webhookConfigured) { No delivery method configured, so sends only log locally. }
+  </p>
+  <ul class="reminders-list">
+    @for (r of store.reminders().due; track $index) {
+      <li class="reminder-item">
+        <span class="reminder-kind reminder-kind--{{ r.kind }}">{{ r.kind === 'overdue' ? 'Overdue' : 'Due soon' }}</span>
+        <span class="reminder-text">{{ r.bookTitle }} — {{ r.customerName }}</span>
+        <span class="reminder-email">{{ r.customerEmail || 'no email on file' }}</span>
+      </li>
+    }
+  </ul>
+</div>
+
+<div class="ledger-header">
+  <h2 class="ledger-heading">Circulation ledger</h2>
+  <button type="button" class="export-button" (click)="exportCsv()">Export CSV</button>
+</div>
+<div class="table-wrap">
+  <table class="ledger">
+    <thead><tr><th>#</th><th>Type</th><th>Book</th><th>Member</th><th>Due</th><th>Staff</th><th>When</th></tr></thead>
+    <tbody>
+      @for (t of store.transactions(); track t.id) {
+        <tr>
+          <td>{{ t.id }}</td>
+          <td class="type-{{ t.type.toLowerCase() }}">{{ t.type }}</td>
+          <td>{{ store.bookTitle(t.bookId) }}</td>
+          <td>{{ store.customerName(t.customerId) }}</td>
+          <td>
+            @if (t.type === 'ISSUE' && t.dueDate) { {{ t.dueDate | date: 'mediumDate' }} }
+            @else if (t.type === 'RENEW' && t.dueDate) { Renewed → {{ t.dueDate | date: 'mediumDate' }} }
+            @else if (t.type === 'RETURN' && t.wasOverdue) { <span class="late-tag">Late · &#36;{{ t.fineAmount | number: '1.2-2' }}</span> }
+            @else { — }
+          </td>
+          <td>{{ store.staffName(t.staffId) || '—' }}</td>
+          <td>{{ t.timestamp | date: 'medium' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (!store.transactions().length) { <p class="empty-note">No circulation activity recorded yet.</p> }
+
+<app-scanner #scanner (scanned)="scanned($event)" />
+@if (stamp(); as s) {
+  <div class="stamp-overlay is-playing" aria-hidden="true">
+    <div class="stamp-mark type-{{ s.toLowerCase() }}">{{ s === 'ISSUE' ? 'Issued' : 'Returned' }}</div>
+  </div>
+}

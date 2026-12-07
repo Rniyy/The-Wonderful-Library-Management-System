@@ -1,0 +1,72 @@
+@if (store.isAdmin()) {
+  <form class="entry-form" (ngSubmit)="add()">
+    <h2>Add a staff account</h2>
+    <div class="field-row">
+      <label>Username<input type="text" name="username" required autocomplete="off" [ngModel]="form().username" (ngModelChange)="patch({ username: $event })" /></label>
+      <label>Password<input type="password" name="password" placeholder="at least 4 characters" required autocomplete="new-password" [ngModel]="form().password" (ngModelChange)="patch({ password: $event })" /></label>
+      <label class="branch-field">Role
+        <select name="role" [ngModel]="form().role" (ngModelChange)="patch({ role: $event })"><option value="staff">Staff</option><option value="admin">Admin</option></select>
+      </label>
+      <button type="submit" class="stamp-button">Add Account</button>
+    </div>
+    <p class="form-error" role="alert">{{ error() }}</p>
+  </form>
+}
+
+<div class="card-grid">
+  @for (s of store.staff(); track s.id) {
+    <article class="index-card">
+      <span class="spine" [style.background]="color(s.id, s.username)"></span>
+      <p class="card-id">STAFF {{ pad(s.id) }}</p>
+      @if (editingId() === s.id) {
+        <div class="staff-edit-form">
+          <label>Username<input type="text" [ngModel]="edit().username" (ngModelChange)="patchEdit({ username: $event })" /></label>
+          <label>New password<input type="password" placeholder="leave blank to keep current" [ngModel]="edit().password" (ngModelChange)="patchEdit({ password: $event })" /></label>
+          @if (store.isAdmin()) {
+            <label>Role<select [ngModel]="edit().role" (ngModelChange)="patchEdit({ role: $event })"><option value="staff">Staff</option><option value="admin">Admin</option></select></label>
+          }
+          <p class="form-error">{{ editError() }}</p>
+          <div class="card-actions">
+            <button type="button" class="card-actions--renew" (click)="save(s.id)">Save</button>
+            <button type="button" (click)="editingId.set(null)">Cancel</button>
+          </div>
+        </div>
+      } @else {
+        <h3>{{ s.username }} @if (store.me()?.id === s.id) { <span class="you-tag">You</span> }</h3>
+        <p class="card-sub"><span class="role-badge role-badge--{{ s.role }}">{{ s.role === 'admin' ? 'Admin' : 'Staff' }}</span> Added {{ s.createdAt | date: 'mediumDate' }}</p>
+        <div class="card-actions">
+          @if (store.me()?.id === s.id || store.isAdmin()) { <button type="button" class="card-actions--renew" (click)="startEdit(s)">Edit</button> }
+          @if (store.me()?.id !== s.id && store.isAdmin()) { <button type="button" data-remove-staff (click)="remove(s.id)">Remove</button> }
+        </div>
+      }
+    </article>
+  }
+</div>
+@if (!store.staff().length) { <p class="empty-note">No staff accounts yet.</p> }
+
+@if (store.isAdmin()) {
+  <div class="backup-card">
+    <h2 class="leaderboard-heading">Backup &amp; restore</h2>
+    <p class="reminders-status">Download a complete snapshot of the database, or restore from a previous one. Admin only.</p>
+    <div class="backup-actions">
+      <button type="button" class="export-button" [disabled]="preparing()" (click)="backup()">{{ preparing() ? 'Preparing…' : 'Download Backup' }}</button>
+      <label class="restore-upload">Restore from file<input #file type="file" accept=".db" (change)="restore(file)" /></label>
+    </div>
+    <p class="form-error" role="alert">{{ backupError() }}</p>
+    <p class="backup-status">{{ backupStatus() }}</p>
+  </div>
+  <div class="reminders-card">
+    <h2 class="leaderboard-heading">Audit log</h2>
+    <p class="reminders-status">Recent administrative actions. Admin only.</p>
+    <ul class="reminders-list">
+      @for (entry of store.auditLog(); track $index) {
+        <li class="reminder-item">
+          <span class="audit-who">{{ entry.staffUsername || 'Unknown' }}</span>
+          <span class="reminder-text">{{ describe(entry) }}</span>
+          <span class="reminder-email">{{ entry.timestamp | date: 'medium' }}</span>
+        </li>
+      }
+    </ul>
+    @if (!store.auditLog().length) { <p class="empty-note">Nothing logged yet.</p> }
+  </div>
+}
