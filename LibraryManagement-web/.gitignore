@@ -1,9 +1,0 @@
-node_modules/
-*.log
-
-# Runtime data — generated automatically on first run, keep the folder only
-data/*.json
-data/*.json.migrated
-data/*.db
-data/reminders.log
-!data/.gitkeep
