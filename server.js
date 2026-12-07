@@ -81,6 +81,18 @@ function serveStatic(req, res, urlPath) {
 
   fs.readFile(resolved, (err, content) => {
     if (err) {
+      // Angular single-page app: extension-less paths like /catalog are
+      // client-side routes, so hand them index.html and let the router decide.
+      if (!path.extname(urlPath) || urlPath === '/catalog.html') {
+        return fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (indexErr, indexHtml) => {
+          if (indexErr) {
+            res.writeHead(404, { 'Content-Type': 'text/plain' });
+            return res.end('Not found');
+          }
+          res.writeHead(200, { 'Content-Type': MIME_TYPES['.html'] });
+          res.end(indexHtml);
+        });
+      }
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       return res.end('Not found');
     }

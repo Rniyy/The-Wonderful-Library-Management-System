@@ -7,6 +7,18 @@ This is a rebuild of an earlier console-only version (see `legacy-cpp/`),
 restructured as a proper web app with a real project layout instead of two
 monolithic `.cpp` files.
 
+## Front end (Angular)
+
+The UI is an Angular 20 app in `frontend/`. The server serves its built files from `public/`.
+
+    npm run build:ui    # build the Angular app and copy it into public/
+    npm start           # http://localhost:3000
+
+For UI development run `npm start` in one terminal and `npm run dev:ui` in another, then open
+http://localhost:4200 (it proxies `/api` to port 3000). To use a header photo, put `library.jpg`
+in `frontend/public/` and uncomment the block at the end of `frontend/src/styles.css`.
+`server.js` returns `index.html` for client-side routes such as `/catalog`.
+
 ## Features
 
 - **Audit log** — every book, branch, and staff-account change (create,
