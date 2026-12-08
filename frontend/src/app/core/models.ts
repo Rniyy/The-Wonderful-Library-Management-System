@@ -19,3 +19,5 @@ export interface AuditEntry {
   action: string; staffUsername?: string; timestamp: string;
   details?: { title?: string; name?: string; username?: string; role?: string; changed?: string[] };
 }
+
+export interface Loan { bookId: number; customerId: number; dueDate: string | null; since: string }
