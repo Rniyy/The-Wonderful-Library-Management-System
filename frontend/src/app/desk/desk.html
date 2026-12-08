@@ -1,7 +1,8 @@
 <div class="login-overlay" [class.is-visible]="api.needsLogin()">
   <form class="login-card" (ngSubmit)="signIn()">
-    <p class="eyebrow">Staff sign-in</p>
-    <h2>The Library</h2>
+    <span class="brand-mark brand-mark--lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/></svg></span>
+    <h2>Welcome back</h2>
+    <p class="login-sub">Sign in to the staff desk</p>
     <label>Username <input type="text" name="username" autocomplete="username" required [(ngModel)]="username" /></label>
     <label>Password <input type="password" name="password" autocomplete="current-password" required [ngModel]="password()" (ngModelChange)="password.set($event)" /></label>
     <button type="submit" class="stamp-button">Sign In</button>
@@ -10,40 +11,55 @@
   </form>
 </div>
 
-<header class="masthead">
-  <div class="masthead-inner">
-    <p class="eyebrow">Est. locally &middot; Circulation System v2</p>
-    <h1>The Library</h1>
-    <p class="tagline">Catalog, members, and circulation — under one roof.</p>
-    @if (store.me(); as me) { <p class="signed-in-as">Signed in as {{ me.username }}</p> }
-    <button type="button" class="logout-button" (click)="signOut()">Sign out</button>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/></svg></span>
+      <span class="brand-text"><b>The Library</b><small>Circulation desk</small></span>
+    </div>
+    <nav class="drawer-nav" role="tablist" aria-label="Sections">
+      @for (t of tabs(); track t.id) {
+        <button type="button" class="drawer-tab" role="tab" [attr.title]="t.label" [class.is-active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="nav.go(t.id)">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="t.icon" /></svg>
+          <span class="drawer-label">{{ t.label }}</span>
+          @if (t.count !== undefined) { <span class="drawer-count" [class.drawer-count--alert]="t.id === 'overview'">{{ t.count }}</span> }
+        </button>
+      }
+    </nav>
+    <div class="sidebar-foot">
+      @if (store.me(); as me) { <p class="signed-in-as"><span class="avatar avatar--sm">{{ me.username.charAt(0) }}</span><span>Signed in as <b>{{ me.username }}</b></span></p> }
+      <div class="foot-links">
+        <a routerLink="/catalog" class="logout-button">Public catalog</a>
+        <button type="button" class="logout-button" (click)="signOut()">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="page-head">
+      <p class="eyebrow">Staff desk</p>
+      <h1>{{ current().title }}</h1>
+      <p class="tagline">{{ current().sub }}</p>
+    </header>
+
+    <div class="stats-strip">
+      @for (s of stats(); track s.label) {
+        <div class="stat" [class.stat--fines]="s.fines"><span class="stat-value">{{ s.value }}</span><span class="stat-label">{{ s.label }}</span></div>
+      }
+    </div>
+
+    <main class="stage">
+      <!-- Panels stay mounted so form input and search survive tab changes. -->
+      <section class="panel" [class.is-active]="tab() === 'overview'"><app-overview /></section>
+      <section class="panel" [class.is-active]="tab() === 'books'"><app-books /></section>
+      <section class="panel" [class.is-active]="tab() === 'customers'"><app-members /></section>
+      <section class="panel" [class.is-active]="tab() === 'transactions'"><app-circulation /></section>
+      <section class="panel" [class.is-active]="tab() === 'leaderboard'"><app-leaderboard /></section>
+      <section class="panel" [class.is-active]="tab() === 'analytics'"><app-analytics /></section>
+      <section class="panel" [class.is-active]="tab() === 'branches'"><app-branches /></section>
+      <section class="panel" [class.is-active]="tab() === 'staff'"><app-staff /></section>
+    </main>
   </div>
-</header>
-
-<nav class="drawer-nav" role="tablist" aria-label="Sections">
-  @for (t of tabs(); track t.id) {
-    <button type="button" class="drawer-tab" role="tab" [class.is-active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)">
-      <span class="drawer-label">{{ t.label }}</span>
-      @if (t.count !== undefined) { <span class="drawer-count">{{ t.count }}</span> }
-    </button>
-  }
-</nav>
-
-<div class="stats-strip">
-  @for (s of stats(); track s.label) {
-    <div class="stat" [class.stat--fines]="s.fines"><span class="stat-value">{{ s.value }}</span><span class="stat-label">{{ s.label }}</span></div>
-  }
 </div>
-
-<main class="stage">
-  <!-- Panels stay mounted so form input and search survive tab changes. -->
-  <section class="panel" [class.is-active]="tab() === 'books'"><app-books /></section>
-  <section class="panel" [class.is-active]="tab() === 'customers'"><app-members /></section>
-  <section class="panel" [class.is-active]="tab() === 'transactions'"><app-circulation /></section>
-  <section class="panel" [class.is-active]="tab() === 'leaderboard'"><app-leaderboard /></section>
-  <section class="panel" [class.is-active]="tab() === 'analytics'"><app-analytics /></section>
-  <section class="panel" [class.is-active]="tab() === 'branches'"><app-branches /></section>
-  <section class="panel" [class.is-active]="tab() === 'staff'"><app-staff /></section>
-</main>
 
 <div class="toast" role="status" aria-live="polite" [class.is-visible]="toast.visible()" [class.is-error]="toast.isError()">{{ toast.message() }}</div>
