@@ -1,30 +1,21 @@
-<form class="entry-form" id="form-transaction" (ngSubmit)="submit('issue')">
+<form class="entry-form desk-form" id="form-transaction" (ngSubmit)="submit('issue')">
   <h2>Circulation desk</h2>
-  <div class="field-row">
-    <label>Book ID
-      <span class="input-with-scan">
-        <input type="number" name="bookId" min="1" required [ngModel]="bookId()" (ngModelChange)="bookId.set($event)" />
-        <button type="button" class="scan-btn" aria-label="Scan book barcode" (click)="scanTarget = 'book'; scanner.start()">&#9635;</button>
-      </span>
-      <small class="field-hint" aria-live="polite" [class.is-missing]="bookId() && !bookHint()">{{ bookId() ? bookHint() || 'No match for this ID' : '' }}</small>
-    </label>
-    <label>Member ID
-      <span class="input-with-scan">
-        <input type="number" name="customerId" min="1" required [ngModel]="customerId()" (ngModelChange)="customerId.set($event)" />
-        <button type="button" class="scan-btn" aria-label="Scan member barcode" (click)="scanTarget = 'customer'; scanner.start()">&#9635;</button>
-      </span>
-      <small class="field-hint" aria-live="polite" [class.is-missing]="customerId() && !customerHint()">{{ customerId() ? customerHint() || 'No match for this ID' : '' }}</small>
-    </label>
+  <div class="desk-grid">
+    <app-picker #bookPicker label="Book" placeholder="Search title, author or ID…" [items]="bookItems()" [(selected)]="bookId" (scan)="scanTarget = 'book'; scanner.start()" />
+    <app-picker #memberPicker label="Member" placeholder="Search name, email or ID…" [items]="memberItems()" [(selected)]="customerId" (scan)="scanTarget = 'customer'; scanner.start()" />
+  </div>
+  <p class="desk-note desk-note--{{ note().tone }}" aria-live="polite">{{ note().text }}</p>
+  <div class="field-row desk-actions">
     <label class="branch-field">Issuing branch
       <select name="branchId" [ngModel]="branch()" (ngModelChange)="branchId.set($event)">
         @for (b of store.branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
       </select>
     </label>
     <div class="button-pair">
-      <button type="submit" class="stamp-button">Stamp Out</button>
-      <button type="button" class="stamp-button stamp-button--ghost" (click)="submit('return')">Stamp In</button>
-      <button type="button" class="stamp-button stamp-button--renew" (click)="submit('renew')">Renew</button>
-      <button type="button" class="stamp-button stamp-button--hold" (click)="submit('hold')">Reserve</button>
+      <button type="submit" class="stamp-button" [disabled]="!can().issue">Stamp Out</button>
+      <button type="button" class="stamp-button stamp-button--ghost" [disabled]="!can().return" (click)="submit('return')">Stamp In</button>
+      <button type="button" class="stamp-button stamp-button--renew" [disabled]="!can().renew" (click)="submit('renew')">Renew</button>
+      <button type="button" class="stamp-button stamp-button--hold" [disabled]="!can().hold" (click)="submit('hold')">Reserve</button>
     </div>
   </div>
   <p class="form-error" role="alert">{{ error() }}</p>
