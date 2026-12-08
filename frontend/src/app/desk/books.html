@@ -1,3 +1,4 @@
+@if (adding()) {
 <form class="entry-form" id="form-book" (ngSubmit)="add(file)">
   <h2>Add to catalog</h2>
   <div class="field-row">
@@ -32,6 +33,8 @@
   </div>
   <p class="form-error" role="alert">{{ error() }}</p>
 </form>
+}
+
 
 <div class="search-row">
   <input type="search" placeholder="Search catalog by title or author…" aria-label="Search catalog" [ngModel]="query()" (ngModelChange)="query.set($event)" />
@@ -39,8 +42,18 @@
     <option value="">All categories</option>
     @for (c of store.categories(); track c) { <option [value]="c">{{ c }}</option> }
   </select>
+  <div class="view-toggle" role="group" aria-label="Catalog view">
+    <button type="button" [class.is-on]="view() === 'grid'" [attr.aria-pressed]="view() === 'grid'" aria-label="Grid view" (click)="view.set('grid')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+    </button>
+    <button type="button" [class.is-on]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" aria-label="List view" (click)="view.set('list')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    </button>
+  </div>
+  <button type="button" class="stamp-button add-toggle" (click)="adding.set(!adding())">{{ adding() ? 'Close form' : '+ Add book' }}</button>
 </div>
 
+@if (view() === 'grid') {
 <div class="card-grid">
   @for (book of filtered(); track book.id) {
     @let loan = due(book);
@@ -60,6 +73,9 @@
         <div class="due-badge due-{{ loan.tier }}"><span class="due-dot"></span>{{ loan.label }}</div>
         <div class="due-progress"><div class="due-progress-fill due-{{ loan.tier }}" [style.width.%]="loan.progress"></div></div>
       }
+      @for (l of store.loansForBook(book.id); track l.customerId) {
+        <p class="loan-line" [class.is-late]="store.isLate(l)">On loan to <b>{{ store.customerName(l.customerId) }}</b></p>
+      }
       @if (book.holds?.length) {
         <div class="hold-list">
           <p class="hold-list-label">{{ book.availableCopies === 0 ? book.holds!.length + ' on hold' : 'Reserved for' }}</p>
@@ -68,9 +84,39 @@
           }
         </div>
       }
-      <div class="card-actions"><button type="button" data-remove-book (click)="withdraw(book)">Withdraw</button></div>
+      <div class="card-actions">
+        <button type="button" class="card-primary" (click)="nav.checkout(book.id)">{{ book.availableCopies > 0 ? 'Check out' : 'Reserve / return' }}</button>
+        <button type="button" data-remove-book (click)="withdraw(book)">Withdraw</button>
+      </div>
     </article>
   }
 </div>
-@if (!store.books().length) { <p class="empty-note">The catalog drawer is empty. Add the first title above.</p> }
+} @else {
+<div class="table-wrap">
+  <table class="ledger book-table">
+    <thead><tr><th></th><th>Title</th><th>Category</th><th>Status</th><th>Loan</th><th></th></tr></thead>
+    <tbody>
+      @for (book of filtered(); track book.id) {
+        @let loan = due(book);
+        <tr [class.is-overdue-row]="loan?.tier === 'late'">
+          <td class="thumb-cell">
+            @if (book.cover) { <img class="thumb thumb--img" [src]="book.cover" alt="" loading="lazy" /> }
+            @else { <span class="thumb" [style.--h]="hue(book.id, book.title)"></span> }
+          </td>
+          <td><span class="row-title">{{ book.title }}</span><span class="row-sub">{{ book.author || 'Unknown author' }} · <span class="mono">NO. {{ pad(book.id) }}</span></span></td>
+          <td>@if (book.category) { <span class="category-chip">{{ book.category }}</span> }</td>
+          <td><span class="status-stamp {{ status(book).css }}">{{ status(book).label }}</span></td>
+          <td>
+            @if (loan) { <span class="due-badge due-{{ loan.tier }}"><span class="due-dot"></span>{{ loan.label }}</span> }
+            @else { <span class="row-sub">—</span> }
+            @if (book.holds?.length) { <span class="row-sub">{{ book.holds!.length }} on hold</span> }
+          </td>
+          <td class="row-actions"><button type="button" class="row-button row-button--primary" (click)="nav.checkout(book.id)">{{ book.availableCopies > 0 ? 'Check out' : 'Open' }}</button> <button type="button" data-remove-book class="row-button" (click)="withdraw(book)">Withdraw</button></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+}
+@if (!store.books().length) { <p class="empty-note">The catalog drawer is empty. Choose “Add book” to file the first title.</p> }
 @else if (!filtered().length) { <p class="empty-note">No cards match that search.</p> }

@@ -1,10 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { LibraryStore } from '../core/library.store';
+import { NavService } from '../core/nav.service';
 import { ToastService } from '../core/toast.service';
 import { Book } from '../core/models';
-import { pad } from '../core/utils';
+import { hue, pad } from '../core/utils';
 import { BookCover } from '../shared/book-cover';
 
 const LOAN_DAYS = 14;
@@ -16,7 +17,11 @@ export class Books {
   readonly store = inject(LibraryStore);
   private api = inject(ApiService);
   private toast = inject(ToastService);
+  readonly nav = inject(NavService);
   readonly pad = pad;
+  readonly hue = hue;
+  readonly view = signal<'grid' | 'list'>('grid');
+  readonly adding = signal(false);
   readonly form = signal(emptyForm());
   readonly isbn = signal('');
   readonly cover = signal<string | null>(null);
@@ -29,6 +34,10 @@ export class Books {
     const c = this.category();
     return this.store.books().filter((b) => `${b.title} ${b.author ?? ''}`.toLowerCase().includes(q) && (!c || b.category === c));
   });
+
+  constructor() {
+    effect(() => { if (this.nav.addBook()) { this.adding.set(true); this.nav.addBook.set(false); } });
+  }
 
   patch(change: Partial<ReturnType<typeof emptyForm>>) { this.form.update((f) => ({ ...f, ...change })); }
   branchId() { return this.form().branchId ?? this.store.branches()[0]?.id ?? null; }
@@ -102,6 +111,7 @@ export class Books {
       this.cover.set(null);
       this.isbn.set('');
       fileInput.value = '';
+      this.adding.set(false);
     }
   }
 
