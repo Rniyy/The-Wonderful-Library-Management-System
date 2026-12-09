@@ -16,7 +16,7 @@
 <div class="card-grid">
   @for (s of store.staff(); track s.id) {
     <article class="index-card">
-      <span class="spine" [style.background]="color(s.id, s.username)"></span>
+      <span class="avatar" [style.background]="color(s.id, s.username)">{{ (s.username || '?').charAt(0) }}</span>
       <p class="card-id">STAFF {{ pad(s.id) }}</p>
       @if (editingId() === s.id) {
         <div class="staff-edit-form">

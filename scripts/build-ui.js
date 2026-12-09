@@ -1,5 +1,5 @@
 'use strict';
-// Builds the Angular front end and copies it into public.
+// Builds the Angular front end and copies it into public/ (replacing the old files).
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');

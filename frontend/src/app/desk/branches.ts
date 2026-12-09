@@ -20,7 +20,7 @@ import { pad, spineColor } from '../core/utils';
     <div class="card-grid">
       @for (b of store.branches(); track b.id) {
         <article class="index-card">
-          <span class="spine" [style.background]="color(b.id, b.name)"></span>
+          <span class="avatar" [style.background]="color(b.id, b.name)">{{ (b.name || '?').charAt(0) }}</span>
           <p class="card-id">BRANCH {{ pad(b.id) }}</p>
           <h3>{{ b.name }}</h3>
           <p class="card-sub">{{ b.address || 'No address on file' }}</p>

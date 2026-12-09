@@ -15,8 +15,7 @@ The UI is an Angular 20 app in `frontend/`. The server serves its built files fr
     npm start           # http://localhost:3000
 
 For UI development run `npm start` in one terminal and `npm run dev:ui` in another, then open
-http://localhost:4200 (it proxies `/api` to port 3000). To use a header photo, put `library.jpg`
-in `frontend/public/` and uncomment the block at the end of `frontend/src/styles.css`.
+http://localhost:4200 (it proxies `/api` to port 3000).
 `server.js` returns `index.html` for client-side routes such as `/catalog`.
 
 ## Features

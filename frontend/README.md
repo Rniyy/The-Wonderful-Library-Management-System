@@ -19,8 +19,6 @@ Change the port in `proxy.conf.json` if your server uses another.
 Tested against your server: all 62 existing tests pass, and the sign-in, catalog, circulation,
 audit log and backup flows work in a browser.
 
-## Header photo
-Put `library.jpg` in `public/` and uncomment the block at the end of `src/styles.css`.
 
 ## Layout
 - `src/app/core`: API service, shared store, models, toast

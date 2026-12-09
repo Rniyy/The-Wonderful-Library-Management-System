@@ -1,13 +1,15 @@
 {
   "name": "library-management",
   "version": "2.0.0",
-  "description": "Library Management System — book, customer, and transaction tracking with a REST API and web UI",
+  "description": "Library Management System \u2014 book, customer, and transaction tracking with a REST API and web UI",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:ui": "node scripts/build-ui.js",
+    "dev:ui": "cd frontend && npx ng serve"
   },
   "engines": {
     "node": ">=22.5.0"

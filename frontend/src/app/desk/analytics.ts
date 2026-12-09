@@ -18,8 +18,8 @@ import { LibraryStore } from '../core/library.store';
           @for (d of chart().days; track d.key) {
             <svg:g class="analytics-bar-group">
               <svg:title>{{ d.label }}: {{ d.issued }} issued, {{ d.returned }} returned</svg:title>
-              <svg:rect [attr.x]="d.x - 15" [attr.y]="174 - d.issuedH" width="14" [attr.height]="d.issuedH" fill="var(--warm-dark)" rx="2" />
-              <svg:rect [attr.x]="d.x + 1" [attr.y]="174 - d.returnedH" width="14" [attr.height]="d.returnedH" fill="var(--accent-dark)" rx="2" />
+              <svg:rect [attr.x]="d.x - 15" [attr.y]="174 - d.issuedH" width="14" [attr.height]="d.issuedH" fill="var(--accent)" rx="2" />
+              <svg:rect [attr.x]="d.x + 1" [attr.y]="174 - d.returnedH" width="14" [attr.height]="d.returnedH" fill="var(--primary)" rx="2" />
               @if ($even) { <svg:text [attr.x]="d.x" y="194" text-anchor="middle" class="analytics-axis-label">{{ d.label }}</svg:text> }
             </svg:g>
           }

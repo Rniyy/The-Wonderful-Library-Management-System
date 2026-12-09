@@ -1,23 +1,20 @@
-<header class="masthead">
-  <div class="masthead-inner">
-    <p class="eyebrow">Public catalog &middot; no sign-in required</p>
-    <h1>The Library</h1>
-    <p class="tagline">Browse what's on the shelves and check availability.</p>
-    <a routerLink="/" class="logout-button">Staff sign-in &rarr;</a>
+<header class="hero">
+  <a routerLink="/" class="hero-link">Staff sign-in &rarr;</a>
+  <div class="hero-inner">
+    <p class="eyebrow">Public catalog</p>
+    <h1>Find your next read</h1>
+    <p class="tagline">Browse what's on the shelves and see what you can borrow today.</p>
+    <div class="search-row">
+      <input type="search" placeholder="Search by title or author…" aria-label="Search" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      <select aria-label="Category" [ngModel]="category()" (ngModelChange)="category.set($event)">
+        <option value="">All categories</option>
+        @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+    </div>
+    <p class="hero-stats"><span><b>{{ books().length }}</b> titles</span><span><b>{{ available() }}</b> available now</span></p>
   </div>
 </header>
-<main class="stage">
-  <div class="stats-strip">
-    <div class="stat"><span class="stat-value">{{ books().length }}</span><span class="stat-label">Titles</span></div>
-    <div class="stat"><span class="stat-value">{{ available() }}</span><span class="stat-label">Available Now</span></div>
-  </div>
-  <div class="search-row">
-    <input type="search" placeholder="Search by title or author…" aria-label="Search" [ngModel]="query()" (ngModelChange)="query.set($event)" />
-    <select aria-label="Category" [ngModel]="category()" (ngModelChange)="category.set($event)">
-      <option value="">All categories</option>
-      @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
-    </select>
-  </div>
+<main class="stage stage--catalog">
   <div class="card-grid">
     @for (book of filtered(); track book.id) {
       <article class="index-card">
