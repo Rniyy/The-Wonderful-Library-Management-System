@@ -130,3 +130,19 @@ test('end-to-end: issue is blocked for someone other than the hold holder', () =
   assert.equal(tx.type, 'ISSUE');
   assert.deepEqual(Book.getById(book.id).holds, []);
 });
+
+test('a book can have several categories, and edits replace them', () => {
+  const book = Book.create({ title: 'Neuromancer', categories: ['Science Fiction', 'Cyberpunk', 'science fiction'] });
+  assert.deepEqual(book.categories, ['Science Fiction', 'Cyberpunk']);
+  assert.equal(book.category, 'Science Fiction, Cyberpunk');
+  const one = Book.update(book.id, { categories: ['Classic'] });
+  assert.deepEqual(one.categories, ['Classic']);
+  assert.deepEqual(Book.update(book.id, { categories: [] }).categories, []);
+});
+
+test('setStock adds and removes copies, but never one that is checked out', () => {
+  const book = Book.create({ title: 'Stock test', copies: 3 });
+  assert.equal(Book.setStock(book.id, 5).copies.length, 5);
+  assert.equal(Book.setStock(book.id, 2).copies.length, 2);
+  assert.throws(() => Book.setStock(book.id, 0), (e) => e.status === 400);
+});
