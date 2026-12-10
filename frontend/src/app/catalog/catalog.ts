@@ -1,3 +1,4 @@
+import { cats } from '../core/utils';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,14 +17,15 @@ export class Catalog {
   readonly loaded = signal(false);
   readonly failed = signal(false);
   readonly query = signal('');
+  readonly cats = cats;
   readonly category = signal('');
   readonly pad = pad;
-  readonly categories = computed(() => [...new Set(this.books().map((b) => b.category ?? '').filter(Boolean))].sort());
+  readonly categories = computed(() => [...new Set(this.books().flatMap((b) => cats(b)))].sort());
   readonly available = computed(() => this.books().filter((b) => b.availableCopies > 0).length);
   readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     const c = this.category();
-    return this.books().filter((b) => `${b.title} ${b.author ?? ''}`.toLowerCase().includes(q) && (!c || b.category === c));
+    return this.books().filter((b) => `${b.title} ${b.author ?? ''}`.toLowerCase().includes(q) && (!c || cats(b).includes(c)));
   });
 
   constructor() {

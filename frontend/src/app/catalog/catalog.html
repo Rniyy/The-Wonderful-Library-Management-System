@@ -22,7 +22,7 @@
         <p class="card-id">NO. {{ pad(book.id) }}</p>
         <h3>{{ book.title }}</h3>
         <p class="card-sub">{{ book.author || 'Unknown author' }}</p>
-        @if (book.category) { <span class="category-chip">{{ book.category }}</span> }
+        @for (c of cats(book); track c) { <span class="category-chip">{{ c }}</span> }
         <span class="status-stamp {{ status(book).css }}">{{ status(book).label }}</span>
         @if (book.holdCount) { <p class="card-sub">{{ book.holdCount }} waiting</p> }
         @if ((book.branchAvailability?.length ?? 0) > 1) {
