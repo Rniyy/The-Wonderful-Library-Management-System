@@ -21,6 +21,7 @@ const stmts = {
     'SELECT * FROM copies WHERE book_id = ? AND branch_id = ? AND is_issued = 0 ORDER BY copy_number LIMIT 1'
   ),
   findIssuedCopyForCustomer: db.prepare('SELECT * FROM copies WHERE book_id = ? AND is_issued = 1 AND customer_id = ?'),
+  deleteCopy: db.prepare('DELETE FROM copies WHERE book_id = ? AND copy_number = ?'),
   maxCopyNumber: db.prepare('SELECT COALESCE(MAX(copy_number), 0) AS maxNum FROM copies WHERE book_id = ?'),
 
   selectHolds: db.prepare('SELECT customer_id FROM holds WHERE book_id = ? ORDER BY position'),
@@ -28,6 +29,24 @@ const stmts = {
   insertHold: db.prepare('INSERT INTO holds (book_id, customer_id, position) VALUES (?, ?, ?)'),
   deleteHold: db.prepare('DELETE FROM holds WHERE book_id = ? AND customer_id = ?'),
 };
+
+/** Categories live in the one `category` column: a plain string for one, a JSON array for several. */
+function parseCategories(raw) {
+  if (!raw) return [];
+  if (raw.startsWith('[')) {
+    try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.map(String); } catch (e) { /* fall through */ }
+  }
+  return [raw];
+}
+
+function serializeCategories(input) {
+  const list = (Array.isArray(input) ? input : input == null ? [] : [input])
+    .map((c) => String(c).trim()).filter(Boolean);
+  const seen = new Set();
+  const unique = list.filter((c) => !seen.has(c.toLowerCase()) && seen.add(c.toLowerCase())).slice(0, 12);
+  if (!unique.length) return null;
+  return unique.length === 1 ? unique[0] : JSON.stringify(unique);
+}
 
 function composeBook(row) {
   if (!row) return null;
@@ -44,7 +63,8 @@ function composeBook(row) {
     title: row.title,
     author: row.author,
     cover: row.cover,
-    category: row.category,
+    category: parseCategories(row.category).join(', ') || null,
+    categories: parseCategories(row.category),
     holds,
     copies,
   };
@@ -59,14 +79,14 @@ const Book = {
     return composeBook(stmts.selectBook.get(id));
   },
 
-  create({ title, author, cover, copies, branchId, category }) {
+  create({ title, author, cover, copies, branchId, category, categories }) {
     const copyCount = Math.min(Math.max(Number(copies) || 1, 1), 999);
     const resolvedBranchId = branchId ? Number(branchId) : DEFAULT_BRANCH_ID;
     const info = stmts.insertBook.run(
       String(title).trim(),
       String(author || 'Unknown').trim(),
       cover ? String(cover) : null,
-      category ? String(category).trim() : null
+      serializeCategories(categories !== undefined ? categories : category)
     );
     const bookId = info.lastInsertRowid;
     for (let i = 1; i <= copyCount; i++) {
@@ -95,8 +115,28 @@ const Book = {
     const title = changes.title !== undefined ? changes.title : book.title;
     const author = changes.author !== undefined ? changes.author : book.author;
     const cover = changes.cover !== undefined ? changes.cover : book.cover;
-    const category = changes.category !== undefined ? changes.category : book.category;
-    stmts.updateBook.run(title, author, cover, category, id);
+    const title2 = String(title).trim();
+    if (!title2) throw { status: 400, message: 'Title is required.' };
+    const incoming = changes.categories !== undefined ? changes.categories : changes.category;
+    const category = incoming !== undefined ? serializeCategories(incoming) : serializeCategories(book.categories);
+    stmts.updateBook.run(title2, author ? String(author).trim() : 'Unknown', cover || null, category, id);
+    return this.getById(id);
+  },
+
+  /** Sets the total number of copies. Adds copies at `branchId`, or removes the highest-numbered copies that are on the shelf. */
+  setStock(id, total, branchId) {
+    const book = this.getById(id);
+    if (!book) throw { status: 404, message: `Book ${id} not found.` };
+    const target = Number(total);
+    if (!Number.isInteger(target) || target < 1 || target > 999) throw { status: 400, message: 'Copies must be a whole number from 1 to 999.' };
+    const have = book.copies.length;
+    if (target > have) return this.addCopies(id, branchId ? Number(branchId) : DEFAULT_BRANCH_ID, target - have);
+    const removable = book.copies.filter((c) => !c.isIssued).sort((a, b) => b.copyId - a.copyId);
+    const toRemove = have - target;
+    if (removable.length < toRemove) {
+      throw { status: 409, message: `${have - removable.length} copies are checked out, so stock can't go below ${have - removable.length} until they come back.` };
+    }
+    for (const c of removable.slice(0, toRemove)) stmts.deleteCopy.run(id, c.copyId);
     return this.getById(id);
   },
 
