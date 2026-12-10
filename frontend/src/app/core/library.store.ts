@@ -1,3 +1,4 @@
+import { cats } from './utils';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import { ToastService } from './toast.service';
@@ -19,7 +20,7 @@ export class LibraryStore {
   readonly me = signal<Staff | null>(null);
   readonly auditLog = signal<AuditEntry[]>([]);
   readonly isAdmin = computed(() => this.me()?.role === 'admin');
-  readonly categories = computed(() => [...new Set(this.books().map((b) => b.category ?? '').filter(Boolean))].sort());
+  readonly categories = computed(() => [...new Set(this.books().flatMap((b) => cats(b)))].sort());
 
   /** Open loans, worked out from the ledger: each ISSUE opens one, RENEW moves its due date, RETURN closes it. */
   readonly loans = computed<Loan[]>(() => {
