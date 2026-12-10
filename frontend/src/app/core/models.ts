@@ -1,7 +1,7 @@
 // Inferred from the original app.js. Check these against your server.
 export interface BranchAvailability { branchName: string; available: number; total: number }
 export interface Book {
-  id: number; title: string; author?: string; category?: string; cover?: string | null;
+  id: number; title: string; author?: string; category?: string; categories?: string[]; cover?: string | null;
   availableCopies: number; totalCopies: number; isIssued?: boolean; nextDueDate?: string | null;
   holds?: number[]; holdCount?: number; branchAvailability?: BranchAvailability[];
 }

@@ -37,3 +37,6 @@ export function ago(iso: string): string {
   if (s < 30 * 86_400) return `${Math.floor(s / 86_400)}d ago`;
   return new Date(iso).toLocaleDateString();
 }
+
+/** A book's categories as a list (older servers only send the single `category` string). */
+export const cats = (b: { categories?: string[]; category?: string }): string[] => b.categories ?? (b.category ? [b.category] : []);
