@@ -17,6 +17,7 @@ function register(router) {
         title: stats.title,
         author: stats.author,
         category: stats.category,
+        categories: stats.categories,
         cover: stats.cover,
         totalCopies: stats.totalCopies,
         availableCopies: stats.availableCopies,
@@ -38,11 +39,11 @@ function register(router) {
   });
 
   router.post('/api/books', (req, res) => {
-    const { title, author, cover, copies, branchId, category } = req.body;
+    const { title, author, cover, copies, branchId, category, categories } = req.body;
     if (!title || !String(title).trim()) {
       return sendJson(res, 400, { error: 'Title is required.' });
     }
-    const book = Book.create({ title, author, cover, copies, branchId, category });
+    const book = Book.create({ title, author, cover, copies, branchId, category, categories });
     AuditLog.record(getSessionStaffId(req.cookies?.session), 'book.create', 'book', book.id, { title: book.title });
     sendJson(res, 201, Book.withStats(book));
   });
@@ -55,8 +56,15 @@ function register(router) {
   });
 
   router.put('/api/books/:id', (req, res) => {
-    const book = Book.update(Number(req.params.id), req.body);
+    const id = Number(req.params.id);
+    if (req.body.cover && String(req.body.cover).length > 1_500_000) {
+      return sendJson(res, 413, { error: 'Cover image is too large.' });
+    }
+    // Stock first: if it can't change (copies checked out), nothing else is saved either.
+    if (req.body.copies !== undefined) Book.setStock(id, req.body.copies, req.body.branchId);
+    const book = Book.update(id, req.body);
     if (!book) return sendJson(res, 404, { error: 'Book not found.' });
+    AuditLog.record(getSessionStaffId(req.cookies?.session), 'book.update', 'book', id, { title: book.title });
     sendJson(res, 200, Book.withStats(book));
   });
 
