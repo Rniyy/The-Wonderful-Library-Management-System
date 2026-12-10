@@ -1,37 +1,58 @@
 @if (adding()) {
-<form class="entry-form" id="form-book" (ngSubmit)="add(file)">
-  <h2>Add to catalog</h2>
+<form class="entry-form" id="form-book" (ngSubmit)="save()">
+  <h2>{{ editing() ? 'Edit “' + editing()!.title + '”' : 'Add to catalog' }}</h2>
+  @if (!editing()) {
   <div class="field-row">
     <label>ISBN lookup
       <input type="text" name="isbn" placeholder="e.g. 9780441172719" inputmode="numeric" [ngModel]="isbn()" (ngModelChange)="isbn.set($event)" (keydown.enter)="$event.preventDefault(); lookup()" />
     </label>
     <button type="button" class="stamp-button stamp-button--ghost" [disabled]="looking()" (click)="lookup()">{{ looking() ? 'Looking up…' : 'Look Up' }}</button>
   </div>
-  <div class="field-row">
-    <label>Title<input type="text" name="title" placeholder="The Left Hand of Darkness" required [ngModel]="form().title" (ngModelChange)="patch({ title: $event })" /></label>
-    <label>Author<input type="text" name="author" placeholder="Ursula K. Le Guin" [ngModel]="form().author" (ngModelChange)="patch({ author: $event })" /></label>
-    <label>Category
-      <input type="text" name="category" list="category-suggestions" placeholder="e.g. Science Fiction" [ngModel]="form().category" (ngModelChange)="patch({ category: $event })" />
-      <datalist id="category-suggestions">@for (c of store.categories(); track c) { <option [value]="c"></option> }</datalist>
-    </label>
-    <label class="copies-field">Copies<input type="number" name="copies" min="1" max="999" [ngModel]="form().copies" (ngModelChange)="patch({ copies: $event })" /></label>
-    <label class="branch-field">Branch
-      <select name="branchId" [ngModel]="branchId()" (ngModelChange)="patch({ branchId: $event })">
-        @for (b of store.branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
-      </select>
-    </label>
-  </div>
-  <div class="field-row">
-    <label class="cover-field">Cover image (optional)<input #file type="file" accept="image/*" (change)="pickCover(file)" /></label>
-    @if (cover()) {
-      <div class="cover-preview">
-        <img [src]="cover()" alt="Cover preview" (error)="coverFailed(file)" />
-        <button type="button" (click)="cover.set(null); file.value = ''">Remove</button>
+  }
+  <div class="edit-layout">
+    <div class="cover-drop" [class.is-over]="dragging()" tabindex="0"
+      (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+      @if (cover()) {
+        <img [src]="cover()" alt="Cover preview" />
+        <div class="cover-drop-actions">
+          <button type="button" (click)="file.click()">Replace</button>
+          <button type="button" (click)="cover.set(null)">Remove</button>
+        </div>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-4 4 4 3-3 5 5M4 4h16v16H4zM9 9h.01"/></svg>
+        <p><b>Paste</b> a picture (Ctrl+V)<br>or drop it here</p>
+        <button type="button" (click)="file.click()">Choose file</button>
+      }
+      <input #file type="file" accept="image/*" hidden (change)="pickCover(file)" />
+    </div>
+    <div class="edit-fields">
+      <div class="field-row">
+        <label>Title<input type="text" name="title" placeholder="The Left Hand of Darkness" required [ngModel]="form().title" (ngModelChange)="patch({ title: $event })" /></label>
+        <label>Author<input type="text" name="author" placeholder="Ursula K. Le Guin" [ngModel]="form().author" (ngModelChange)="patch({ author: $event })" /></label>
       </div>
-    }
-    <button type="submit" class="stamp-button">File Card</button>
+      <div class="field-row">
+        <app-category-input [value]="form().categories" (valueChange)="patch({ categories: $event })" [suggestions]="store.categories()" />
+      </div>
+      <div class="field-row">
+        <label class="copies-field">{{ editing() ? 'Total copies (stock)' : 'Copies' }}<input type="number" name="copies" min="1" max="999" [ngModel]="form().copies" (ngModelChange)="patch({ copies: $event })" /></label>
+        @if (!editing() || form().copies > editing()!.totalCopies) {
+          <label class="branch-field">{{ editing() ? 'Put new copies at' : 'Branch' }}
+            <select name="branchId" [ngModel]="branchId()" (ngModelChange)="patch({ branchId: $event })">
+              @for (b of store.branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+            </select>
+          </label>
+        }
+        @if (editing() && form().copies < editing()!.totalCopies) {
+          <p class="field-hint">Spare copies on the shelf will be removed. Copies that are checked out stay.</p>
+        }
+      </div>
+    </div>
   </div>
-  <p class="form-error" role="alert">{{ error() }}</p>
+  <div class="form-footer">
+    <p class="form-error" role="alert">{{ error() }}</p>
+    <button type="button" class="stamp-button stamp-button--ghost" (click)="closeForm()">Cancel</button>
+    <button type="submit" class="stamp-button">{{ editing() ? 'Save changes' : 'File Card' }}</button>
+  </div>
 </form>
 }
 
@@ -50,7 +71,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
     </button>
   </div>
-  <button type="button" class="stamp-button add-toggle" (click)="adding.set(!adding())">{{ adding() ? 'Close form' : '+ Add book' }}</button>
+  <button type="button" class="stamp-button add-toggle" (click)="toggleForm()">{{ adding() ? 'Close form' : '+ Add book' }}</button>
 </div>
 
 @if (view() === 'grid') {
@@ -62,7 +83,7 @@
       <p class="card-id">NO. {{ pad(book.id) }}</p>
       <h3>{{ book.title }}</h3>
       <p class="card-sub">{{ book.author || 'Unknown author' }}</p>
-      @if (book.category) { <span class="category-chip">{{ book.category }}</span> }
+      @for (c of cats(book); track c) { <span class="category-chip">{{ c }}</span> }
       <span class="status-stamp {{ status(book).css }}">{{ status(book).label }}</span>
       @if ((book.branchAvailability?.length ?? 0) > 1) {
         <div class="branch-breakdown">
@@ -86,6 +107,7 @@
       }
       <div class="card-actions">
         <button type="button" class="card-primary" (click)="nav.checkout(book.id)">{{ book.availableCopies > 0 ? 'Check out' : 'Reserve / return' }}</button>
+        <button type="button" (click)="startEdit(book)">Edit</button>
         <button type="button" data-remove-book (click)="withdraw(book)">Withdraw</button>
       </div>
     </article>
@@ -104,14 +126,14 @@
             @else { <span class="thumb" [style.--h]="hue(book.id, book.title)"></span> }
           </td>
           <td><span class="row-title">{{ book.title }}</span><span class="row-sub">{{ book.author || 'Unknown author' }} · <span class="mono">NO. {{ pad(book.id) }}</span></span></td>
-          <td>@if (book.category) { <span class="category-chip">{{ book.category }}</span> }</td>
+          <td>@for (c of cats(book); track c) { <span class="category-chip">{{ c }}</span> }</td>
           <td><span class="status-stamp {{ status(book).css }}">{{ status(book).label }}</span></td>
           <td>
             @if (loan) { <span class="due-badge due-{{ loan.tier }}"><span class="due-dot"></span>{{ loan.label }}</span> }
             @else { <span class="row-sub">—</span> }
             @if (book.holds?.length) { <span class="row-sub">{{ book.holds!.length }} on hold</span> }
           </td>
-          <td class="row-actions"><button type="button" class="row-button row-button--primary" (click)="nav.checkout(book.id)">{{ book.availableCopies > 0 ? 'Check out' : 'Open' }}</button> <button type="button" data-remove-book class="row-button" (click)="withdraw(book)">Withdraw</button></td>
+          <td class="row-actions"><button type="button" class="row-button row-button--primary" (click)="nav.checkout(book.id)">{{ book.availableCopies > 0 ? 'Check out' : 'Open' }}</button> <button type="button" class="row-button" (click)="startEdit(book)">Edit</button> <button type="button" data-remove-book class="row-button" (click)="withdraw(book)">Withdraw</button></td>
         </tr>
       }
     </tbody>

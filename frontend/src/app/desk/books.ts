@@ -1,18 +1,20 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { LibraryStore } from '../core/library.store';
 import { NavService } from '../core/nav.service';
 import { ToastService } from '../core/toast.service';
 import { Book } from '../core/models';
-import { hue, pad } from '../core/utils';
+import { cats, hue, pad } from '../core/utils';
+import { fileToCover, imageFrom } from '../core/image';
+import { CategoryInput } from '../shared/category-input';
 import { BookCover } from '../shared/book-cover';
 
 const LOAN_DAYS = 14;
 const DAY = 86_400_000;
-const emptyForm = () => ({ title: '', author: '', category: '', copies: 1, branchId: null as number | null });
+const emptyForm = () => ({ title: '', author: '', categories: [] as string[], copies: 1, branchId: null as number | null });
 
-@Component({ selector: 'app-books', imports: [FormsModule, BookCover], templateUrl: './books.html' })
+@Component({ selector: 'app-books', imports: [FormsModule, BookCover, CategoryInput], templateUrl: './books.html' })
 export class Books {
   readonly store = inject(LibraryStore);
   private api = inject(ApiService);
@@ -20,6 +22,9 @@ export class Books {
   readonly nav = inject(NavService);
   readonly pad = pad;
   readonly hue = hue;
+  readonly cats = cats;
+  readonly editing = signal<Book | null>(null);
+  readonly dragging = signal(false);
   readonly view = signal<'grid' | 'list'>('grid');
   readonly adding = signal(false);
   readonly form = signal(emptyForm());
@@ -32,7 +37,7 @@ export class Books {
   readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     const c = this.category();
-    return this.store.books().filter((b) => `${b.title} ${b.author ?? ''}`.toLowerCase().includes(q) && (!c || b.category === c));
+    return this.store.books().filter((b) => `${b.title} ${b.author ?? ''}`.toLowerCase().includes(q) && (!c || cats(b).includes(c)));
   });
 
   constructor() {
@@ -57,23 +62,50 @@ export class Books {
     return { tier: days <= 3 ? 'soon' : 'ok', label: days <= 1 ? 'Due today' : `Due in ${days}d`, progress };
   }
 
-  pickCover(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    this.error.set('');
+  /** Picked, dropped or pasted — all end up here. Shrinks the image before it is kept. */
+  async takeImage(file: File | null): Promise<void> {
     if (!file) return;
-    const reject = (message: string) => { this.error.set(message); input.value = ''; };
-    if (file.size > 2 * 1024 * 1024) return reject('Cover image is too large (max 2MB).');
-    if (/image\/hei[cf]/.test(file.type) || /\.(heic|heif)$/i.test(file.name)) return reject('HEIC/HEIF photos can’t be previewed in the browser — use a JPG or PNG instead.');
-    const reader = new FileReader();
-    reader.onload = () => this.cover.set(reader.result as string);
-    reader.onerror = () => reject('Could not read that file. Try a different image.');
-    reader.readAsDataURL(file);
+    this.error.set('');
+    try { this.cover.set(await fileToCover(file)); } catch (e) { this.error.set((e as Error).message); }
   }
 
-  coverFailed(input: HTMLInputElement): void {
+  pickCover(input: HTMLInputElement): void { void this.takeImage(input.files?.[0] ?? null); input.value = ''; }
+
+  @HostListener('document:paste', ['$event'])
+  onPaste(e: ClipboardEvent): void {
+    if (!this.adding()) return;
+    const file = imageFrom(e.clipboardData);
+    if (!file) return;
+    e.preventDefault();
+    void this.takeImage(file);
+  }
+
+  onDrop(e: DragEvent): void {
+    e.preventDefault();
+    this.dragging.set(false);
+    void this.takeImage(imageFrom(e.dataTransfer));
+  }
+
+  startEdit(b: Book): void {
+    this.editing.set(b);
+    this.form.set({ title: b.title, author: b.author ?? '', categories: [...cats(b)], copies: b.totalCopies, branchId: null });
+    this.cover.set(b.cover ?? null);
+    this.error.set('');
+    this.adding.set(true);
+    setTimeout(() => document.getElementById('form-book')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  toggleForm(): void {
+    if (this.adding()) this.closeForm(); else this.adding.set(true);
+  }
+
+  closeForm(): void {
+    this.adding.set(false);
+    this.editing.set(null);
+    this.form.set(emptyForm());
     this.cover.set(null);
-    input.value = '';
-    this.error.set('That image can’t be displayed by the browser — try a JPG or PNG.');
+    this.isbn.set('');
+    this.error.set('');
   }
 
   async lookup(): Promise<void> {
@@ -99,20 +131,18 @@ export class Books {
     }
   }
 
-  async add(fileInput: HTMLInputElement): Promise<void> {
+  async save(): Promise<void> {
     const f = this.form();
-    const body = { title: f.title.trim(), author: f.author.trim(), category: f.category.trim(), copies: f.copies || 1,
+    const title = f.title.trim();
+    if (!title) return this.error.set('Enter a title.');
+    const editing = this.editing();
+    const body = { title, author: f.author.trim(), categories: f.categories, copies: f.copies || 1,
       branchId: this.branchId() ?? undefined, cover: this.cover() };
-    if (!body.title) return this.error.set('Enter a title.');
-    const error = await this.store.run(() => this.api.post('/api/books', body), 'Card filed.');
+    const error = editing
+      ? await this.store.run(() => this.api.put(`/api/books/${editing.id}`, body), 'Changes saved.')
+      : await this.store.run(() => this.api.post('/api/books', body), 'Card filed.');
     this.error.set(error);
-    if (!error) {
-      this.form.set(emptyForm());
-      this.cover.set(null);
-      this.isbn.set('');
-      fileInput.value = '';
-      this.adding.set(false);
-    }
+    if (!error) this.closeForm();
   }
 
   withdraw(b: Book) { this.store.remove(`/api/books/${b.id}`, 'Withdraw this book from the catalog?', 'Card withdrawn.'); }

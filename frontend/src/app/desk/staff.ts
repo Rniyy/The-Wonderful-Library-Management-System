@@ -88,6 +88,7 @@ export class StaffPanel {
   describe({ action, details: d = {} }: AuditEntry): string {
     const text: Record<string, string> = {
       'book.create': `Added "${d.title || 'a book'}" to the catalog`,
+      'book.update': `Edited "${d.title || 'a book'}"`,
       'book.remove': `Removed "${d.title || 'a book'}" from the catalog`,
       'branch.create': `Added branch "${d.name || ''}"`,
       'branch.remove': `Removed branch "${d.name || ''}"`,
