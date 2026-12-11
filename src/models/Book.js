@@ -81,7 +81,9 @@ const Book = {
 
   create({ title, author, cover, copies, branchId, category, categories }) {
     const copyCount = Math.min(Math.max(Number(copies) || 1, 1), 999);
-    const resolvedBranchId = branchId ? Number(branchId) : DEFAULT_BRANCH_ID;
+    // branchId 'all' puts `copies` copies at every branch.
+    const targets = branchId === 'all' ? Branch.getAll().map((b) => b.id) : [branchId ? Number(branchId) : DEFAULT_BRANCH_ID];
+    if (!targets.length) throw { status: 400, message: 'There are no branches yet.' };
     const info = stmts.insertBook.run(
       String(title).trim(),
       String(author || 'Unknown').trim(),
@@ -89,8 +91,9 @@ const Book = {
       serializeCategories(categories !== undefined ? categories : category)
     );
     const bookId = info.lastInsertRowid;
-    for (let i = 1; i <= copyCount; i++) {
-      stmts.insertCopy.run(bookId, i, resolvedBranchId);
+    let n = 1;
+    for (const target of targets) {
+      for (let i = 0; i < copyCount; i++) stmts.insertCopy.run(bookId, n++, target);
     }
     return this.getById(bookId);
   },
