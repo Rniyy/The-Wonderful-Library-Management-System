@@ -146,3 +146,12 @@ test('setStock adds and removes copies, but never one that is checked out', () =
   assert.equal(Book.setStock(book.id, 2).copies.length, 2);
   assert.throws(() => Book.setStock(book.id, 0), (e) => e.status === 400);
 });
+
+test('"all" puts the copies at every branch', () => {
+  const Branch = require('../src/models/Branch');
+  if (Branch.getAll().length < 2) Branch.create({ name: 'Second', address: 'Test St' });
+  const before = Branch.getAll().length;
+  const book = Book.create({ title: 'Everywhere', copies: 2, branchId: 'all' });
+  assert.equal(book.copies.length, 2 * before);
+  assert.equal(new Set(book.copies.map((c) => c.branchId)).size, before);
+});
