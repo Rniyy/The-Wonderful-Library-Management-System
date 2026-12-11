@@ -676,3 +676,4 @@ app-leaderboard, app-analytics, app-branches, app-staff, app-scanner, app-book-c
 @media (max-width: 720px) { .edit-layout { grid-template-columns: 1fr; } .cover-drop { min-height: 160px; } }
 .card-actions { gap: 6px; }
 .card-actions button { padding-inline: 12px; flex: 1 1 auto; }
+.field-hint--info { color: var(--text-2); }
