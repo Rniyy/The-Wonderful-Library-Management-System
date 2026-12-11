@@ -34,13 +34,17 @@
         <app-category-input [value]="form().categories" (valueChange)="patch({ categories: $event })" [suggestions]="store.categories()" />
       </div>
       <div class="field-row">
-        <label class="copies-field">{{ editing() ? 'Total copies (stock)' : 'Copies' }}<input type="number" name="copies" min="1" max="999" [ngModel]="form().copies" (ngModelChange)="patch({ copies: $event })" /></label>
+        <label class="copies-field">{{ editing() ? 'Total copies (stock)' : form().branchId === 'all' ? 'Copies per branch' : 'Copies' }}<input type="number" name="copies" min="1" max="999" [ngModel]="form().copies" (ngModelChange)="patch({ copies: $event })" /></label>
         @if (!editing() || form().copies > editing()!.totalCopies) {
           <label class="branch-field">{{ editing() ? 'Put new copies at' : 'Branch' }}
             <select name="branchId" [ngModel]="branchId()" (ngModelChange)="patch({ branchId: $event })">
+              @if (!editing() && store.branches().length > 1) { <option value="all">All branches</option> }
               @for (b of store.branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
             </select>
           </label>
+        }
+        @if (form().branchId === 'all') {
+          <p class="field-hint field-hint--info">{{ form().copies || 1 }} per branch × {{ store.branches().length }} branches = {{ (form().copies || 1) * store.branches().length }} copies.</p>
         }
         @if (editing() && form().copies < editing()!.totalCopies) {
           <p class="field-hint">Spare copies on the shelf will be removed. Copies that are checked out stay.</p>

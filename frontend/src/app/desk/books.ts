@@ -12,7 +12,7 @@ import { BookCover } from '../shared/book-cover';
 
 const LOAN_DAYS = 14;
 const DAY = 86_400_000;
-const emptyForm = () => ({ title: '', author: '', categories: [] as string[], copies: 1, branchId: null as number | null });
+const emptyForm = () => ({ title: '', author: '', categories: [] as string[], copies: 1, branchId: null as number | 'all' | null });
 
 @Component({ selector: 'app-books', imports: [FormsModule, BookCover, CategoryInput], templateUrl: './books.html' })
 export class Books {
