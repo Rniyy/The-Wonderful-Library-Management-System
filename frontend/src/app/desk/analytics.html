@@ -1,0 +1,116 @@
+<div class="dash">
+  <div class="dash-toolbar">
+    <div class="seg" role="group" aria-label="Time range">
+      @for (r of ranges; track r) {
+        <button type="button" [class.is-on]="range() === r" [attr.aria-pressed]="range() === r" (click)="range.set(r)">Last {{ r }} days</button>
+      }
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    @for (k of kpis(); track k.label) {
+      <div class="kpi" [class.kpi--bad]="k.tone === 'bad'" [class.kpi--ok]="k.tone === 'ok'">
+        <span class="stat-label">{{ k.label }}</span>
+        <span class="kpi-value">{{ k.value }}</span>
+        <span class="kpi-note kpi-note--{{ k.note.tone }}">{{ k.note.text }}</span>
+      </div>
+    }
+  </div>
+
+  <section class="analytics-card">
+    <div class="analytics-header">
+      <h2 class="leaderboard-heading">Circulation {{ chart().step === 7 ? 'by week' : 'by day' }}</h2>
+      <div class="analytics-legend">
+        <span class="legend-item"><span class="legend-dot legend-dot--issue"></span>Lent</span>
+        <span class="legend-item"><span class="legend-dot legend-dot--return"></span>Returned</span>
+      </div>
+    </div>
+    @if (chart().total) {
+      <svg viewBox="0 0 700 210" class="analytics-svg" role="img" aria-label="Books lent and returned over time">
+        @for (g of [0, 0.5, 1]; track g) {
+          <svg:line x1="10" x2="690" [attr.y1]="174 - g * 160" [attr.y2]="174 - g * 160" class="analytics-grid" />
+          <svg:text x="8" [attr.y]="170 - g * 160" class="analytics-axis-label">{{ (chart().max * g) | number: '1.0-0' }}</svg:text>
+        }
+        @for (d of chart().rows; track $index) {
+          <svg:g class="analytics-bar-group">
+            <svg:title>{{ d.label }}: {{ d.issued }} lent, {{ d.returned }} returned</svg:title>
+            <svg:rect [attr.x]="d.x - chart().barW - 1" [attr.y]="174 - d.issuedH" [attr.width]="chart().barW" [attr.height]="d.issuedH" fill="var(--accent)" rx="2" />
+            <svg:rect [attr.x]="d.x + 1" [attr.y]="174 - d.returnedH" [attr.width]="chart().barW" [attr.height]="d.returnedH" fill="var(--primary)" rx="2" />
+            @if (d.showLabel) { <svg:text [attr.x]="d.x" y="194" text-anchor="middle" class="analytics-axis-label">{{ d.label }}</svg:text> }
+          </svg:g>
+        }
+      </svg>
+    } @else { <p class="empty-note">No lending in this period.</p> }
+  </section>
+
+  <div class="dash-grid">
+    <section class="analytics-card">
+      <h2 class="leaderboard-heading">Most borrowed books</h2>
+      @for (b of topBooks(); track b.label) {
+        <div class="hbar"><span class="hbar-label" [title]="b.label">{{ b.label }}</span>
+          <span class="hbar-track"><span class="hbar-fill" [style.width.%]="barPct(topBooks(), b.value)"></span></span>
+          <span class="hbar-value">{{ b.value }}</span></div>
+      } @empty { <p class="empty-note">Nothing lent in this period.</p> }
+    </section>
+
+    <section class="analytics-card">
+      <h2 class="leaderboard-heading">Popular categories</h2>
+      @for (b of categories(); track b.label) {
+        <div class="hbar"><span class="hbar-label" [title]="b.label">{{ b.label }}</span>
+          <span class="hbar-track"><span class="hbar-fill hbar-fill--alt" [style.width.%]="barPct(categories(), b.value)"></span></span>
+          <span class="hbar-value">{{ b.value }}</span></div>
+      } @empty { <p class="empty-note">Nothing lent in this period.</p> }
+    </section>
+
+    <section class="analytics-card">
+      <h2 class="leaderboard-heading">Busiest days</h2>
+      <div class="weekday-chart" role="img" aria-label="Books lent per weekday">
+        @for (d of weekdays(); track d.label) {
+          <div class="weekday" [title]="d.label + ': ' + d.value + ' lent'">
+            <span class="weekday-num">{{ d.value }}</span>
+            <span class="weekday-bar"><span class="weekday-fill" [class.is-top]="d.top" [style.height.%]="d.pct"></span></span>
+            <span class="weekday-name">{{ d.label }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="analytics-card">
+      <h2 class="leaderboard-heading">Top members</h2>
+      @for (b of topMembers(); track b.label) {
+        <div class="hbar"><span class="hbar-label" [title]="b.label">{{ b.label }}</span>
+          <span class="hbar-track"><span class="hbar-fill hbar-fill--ok" [style.width.%]="barPct(topMembers(), b.value)"></span></span>
+          <span class="hbar-value">{{ b.value }}</span></div>
+      } @empty { <p class="empty-note">Nothing lent in this period.</p> }
+    </section>
+
+    <section class="analytics-card">
+      <h2 class="leaderboard-heading">Where the books are</h2>
+      @if (collection().total) {
+        <div class="stack" role="img" [attr.aria-label]="collection().shelf + ' on the shelf, ' + collection().out + ' on loan, ' + collection().late + ' overdue'">
+          @for (p of collection().parts; track p.key) { @if (p.n) { <span class="stack-seg stack-seg--{{ p.key }}" [style.width.%]="p.pct" [title]="p.label + ': ' + p.n"></span> } }
+        </div>
+        <ul class="stack-legend">
+          @for (p of collection().parts; track p.key) {
+            <li><span class="legend-dot stack-seg--{{ p.key }}"></span>{{ p.label }} <b>{{ p.n }}</b></li>
+          }
+        </ul>
+      } @else { <p class="empty-note">No books in the catalog yet.</p> }
+      @if (branches().length > 1) {
+        <h3 class="dash-sub">By branch (available / total)</h3>
+        @for (b of branches(); track b.name) {
+          <div class="hbar"><span class="hbar-label">{{ b.name }}</span>
+            <span class="hbar-track"><span class="hbar-fill hbar-fill--ok" [style.width.%]="b.pct"></span></span>
+            <span class="hbar-value">{{ b.available }}/{{ b.total }}</span></div>
+        }
+      }
+    </section>
+
+    <section class="analytics-card">
+      <h2 class="leaderboard-heading">Worth knowing</h2>
+      <ul class="insights">
+        @for (i of insights(); track i) { <li>{{ i }}</li> } @empty { <li>Lend a few books and insights will appear here.</li> }
+      </ul>
+    </section>
+  </div>
+</div>
